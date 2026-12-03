@@ -30,6 +30,8 @@ SmartphoneAddiction/phone-addiction-train.csv
 SmartphoneAddiction/phone-addiction-test.csv
 SmartphoneAddiction/sample_submission.csv
 Practice Materials/listings.csv
+kaggleS6E12/data/*.csv
+!kaggleS6E12/data/folds.csv
 
 # Model artifacts / training output
 catboost_info/
@@ -37,3 +39,5 @@ catboost_info/
 *.keras
 *.pkl
 *.joblib
+kaggleS6E12/oof/
+kaggleS6E12/submissions/
