@@ -36,6 +36,12 @@ used as joint target-encoded keys for the GLMs, but not for plain trees.
 
   Safe but not a real gain (inside fold noise). Reopen if: rechecked on the tuned or GLM-boosted models (listed in
   PLAN.md).
+- **Rule / extreme-value flags** (*not tested*; from a discussion post whose stack scored 0.835 OOF), e.g.
+  engagement = 1.2 or work-life balance = 1.2 → 100% attrition, burnout > 8 and engagement < 3 → 89%. Checked on our
+  train: the 100% values cover only 5 and 1 rows; the burnout/engagement rule covers 188 rows. Per-value target
+  encoding already gives each exact value its own smoothed rate, and shallow trees find two-threshold regions on
+  their own. The post's "top performers with a low hike stay" (8.6% leave) is actually above the 5.6% rate for all
+  rating-5 rows.
 - **Work mode x tenure band** (from the remote-onboarding research in the day-one reading post). *Not tested by us*:
   the post's author checked it and found Remote has the lowest attrition in every tenure band, with the same gap at
   every tenure, and `work_mode` here is the current mode, not the onboarding mode.

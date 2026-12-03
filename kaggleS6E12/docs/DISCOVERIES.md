@@ -124,11 +124,40 @@ plus the standardized numbers. 3 seeds per fold, averaged.
 
 (`NN_Tokens.ipynb`)
 
+## Generative transformer (public OOF, jinusun)
+
+A target-first causal transformer over field tokens (one-decimal numbers split into integer + decimal tokens,
+income into a 3-digit chunk + tail). It learns P(fields | attrition) with a random field order per row and scores
+log P(fields | 1) - log P(fields | 0). Trained by jinusun on a Kaggle T4 on **our exact folds** (same
+`StratifiedKFold` seed, checked row for row). We use their published predictions, downloaded to `data/gen_tf/`
+(dataset `jinusun/s6e12-generative-field-token-oof`, CC0). All 7 posted AUCs reproduced to 6 decimals.
+
+| member | runs averaged | OOF AUC |
+|---|---|---|
+| `gen_tf_e10` | 10-epoch seeds 0-3 | 0.83666 |
+| **`gen_tf_e20`** | 20-epoch seeds 4, 5 | **0.83694** |
+
+- **As strong as our best model and more different from it:** rank correlation 0.995 with `glm_boost_xgb`, vs
+  0.9993 between our two GLM boosters, and 0.991 with raw CatBoost.
+- **Biggest stack gain since stacking began:** 0.83712 → 0.83732 nested CV, +0.00018 to +0.00024 on every fold.
+  `gen_tf_e20` gets the largest stack weight (0.53) and is the only member whose removal costs more than 0.00005
+  (-0.00009). Hill climbing ends up with just `gen_tf_e20` + `glm_boost_xgb`, half each.
+- **Its OOF is not inflated**, even though each seed picks its best epoch by AUC on 40k of the fold's held-out rows.
+  Those rows can be rebuilt from the scripts' seeds. On rows no seed ever used, the stack gains +0.00021 (vs
+  +0.00020 overall), and `gen_tf_e20` is not relatively better on its own selection rows (-0.00008 vs
+  `glm_boost_xgb` there, +0.00007 elsewhere).
+- **Public LB: 0.83854, only +0.00003 over the 12-member stack.** Resampling public-sized (60k-row) subsets of OOF
+  gives an expected gain of +0.00019 ± 0.00009, so this is an unlucky public draw (~6% chance), not a sign the gain
+  is fake. Small CV gains (~0.0002) are within public-board noise: judge them by CV.
+
+(`Stack.ipynb`)
+
 ## Stacking and diversity
 
 | combiner (nested CV) | AUC |
 |---|---|
-| **logistic regression on standardized logits, `C=0.1`** | **0.83712** (public LB **0.83851**) |
+| logistic regression on standardized logits, `C=0.1` (12 members, before `gen_tf`) | 0.83712 (public LB **0.83851**) |
+| **same, 14 members incl. `gen_tf_e10` / `gen_tf_e20`** | **0.83732** (public LB 0.83854) |
 | hill climbing (Caruana selection) | 0.83708 |
 | plain rank average | 0.83695 (= best single member) |
 

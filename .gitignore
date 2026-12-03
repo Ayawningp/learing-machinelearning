@@ -32,6 +32,7 @@ SmartphoneAddiction/sample_submission.csv
 Practice Materials/listings.csv
 kaggleS6E12/data/*.csv
 !kaggleS6E12/data/folds.csv
+kaggleS6E12/data/gen_tf/*.npy
 
 # Model artifacts / training output
 catboost_info/
