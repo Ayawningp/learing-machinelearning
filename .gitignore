@@ -1,0 +1,39 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets
+.env
+
+# Large datasets (download from the original Kaggle competitions; see README)
+EVPurchase/EV_train.csv
+EVPurchase/EV_test.csv
+EVPurchase/EV_sample_submission.csv
+EVPurchase/submission.csv
+SmartphoneAddiction/phone-addiction-train.csv
+SmartphoneAddiction/phone-addiction-test.csv
+SmartphoneAddiction/sample_submission.csv
+Practice Materials/listings.csv
+
+# Model artifacts / training output
+catboost_info/
+*.h5
+*.keras
+*.pkl
+*.joblib
