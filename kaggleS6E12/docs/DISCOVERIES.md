@@ -1,0 +1,154 @@
+# Discoveries
+
+What we learned, with the evidence. All scores are OOF ROC AUC on the shared 5 folds unless noted.
+
+## The data
+
+- **Clean and well-behaved.** 699,689 train rows, 299,867 test rows, 27 features (20 numeric, 7 categorical);
+  no missing values, no duplicate rows. (`EDA.ipynb`)
+- **Train and test come from the same distribution.** Adversarial validation (a model trying to tell train rows from
+  test rows) scores **0.4999**, pure chance; per-feature KS statistics are all below 0.003. So local CV should track
+  the leaderboard, and we trust CV over public-LB swings. (`EDA.ipynb`)
+- **Confirmed on the leaderboard:** the stack scored 0.83851 public vs 0.83712 nested CV, a +0.00139 offset close to
+  megayak's +0.00150. Expect public LB ≈ CV + 0.0014.
+- **Target rate 17.79%**, the same in every fold. AUC only cares about ranking, so no resampling is needed.
+- **Synthetic, generated from a 5,000-row original** (uditjain13, *Employee Attrition and HR Analytics 2026*; per
+  megayak's notebook and the day-one reading post). The generator kept how the columns move together (within-class
+  correlations match the original at r = 0.98-0.99) but gave **each exact value its own attrition rate**, more signal
+  per value than the original's label rule supports.
+- **Some structure is noisy.** 15 job roles appear in more than one department (e.g. Data Engineer in Sales).
+
+## What drives attrition
+
+- **Two features carry most of the model:** `burnout_score` and `engagement_score`. Permutation importance on the
+  4-leaf model (AUC lost when the column is shuffled): burnout 0.058, engagement 0.043, manager support 0.012,
+  then years since promotion, salary hike, perceived AI job risk and overtime at 0.006-0.007.
+- **`work_mode` is the only categorical with a big effect:** Onsite 23.8%, Hybrid 17.1%, Remote 11.3% leave.
+- **Correlated features look weaker inside the model than alone.** `work_life_balance_score` and `performance_rating`
+  are strong on their own (single-feature AUC 0.68 and 0.62) but add little once burnout, engagement and overtime are
+  in the model.
+- **Seven features carry no signal:** department, stock option level, AI-tool use, education, gender, marital status,
+  business travel days (permutation importance at most 0.00004).
+
+## The target is almost additive (the key finding)
+
+Each feature pushes attrition up or down on its own, with very little interaction:
+
+| model | OOF AUC |
+|---|---|
+| logistic regression (linear) | 0.83105 |
+| logistic regression (splines) | 0.83221 |
+| LightGBM, 31 leaves (default) | 0.83485 |
+| LightGBM, **2 leaves (stumps: no interactions possible)** | 0.83563 |
+| LightGBM, **4 leaves** | **0.83577** |
+| LightGBM, 8 leaves | 0.83544 |
+
+Stumps beat the default model, and 4 leaves beats both on all 5 folds. Consequences:
+- **Keep trees shallow** (3-4 leaves, XGBoost depth 3).
+- **Hand-made interaction features don't help** (see CLOSED_IDEAS.md): there are few real interactions to capture.
+- **A GLM gets most of the way there**, which is why starting trees from a GLM's logit works (below).
+
+(`FeatureEngineering_LGBM.ipynb`)
+
+## Per-value target encoding works
+
+Because the generator gave each exact value its own rate, encoding each value by its out-of-fold attrition rate
+helps where every other feature idea failed. Keys (`features.py`): the exact value of all 27 columns, the decimal
+digit and integer part of the 11 one-decimal columns, and income cut into 3-digit chunks from the left plus hundreds
+and thousands (53 keys). Training rows are encoded with an inner 5-fold split so no row sees its own label;
+smoothing weight 20.
+
+| 4-leaf LightGBM | OOF AUC | change | folds improved |
+|---|---|---|---|
+| raw features | 0.83577 | | |
+| + decimal digits as plain numbers | 0.83580 | +0.00003 | 2/5 |
+| + per-value TE | 0.83611 | +0.00034 | **5/5** |
+| + TE + value counts | 0.83618 | +0.00042 | 5/5 |
+| **+ digits + TE + counts** (144 columns) | **0.83622** | **+0.00045** | **5/5** |
+
+- The **decimal digit only helps once it's target-encoded**: its *rate* matters, not its size. (burnout's decimal
+  digit alone scores about 0.54 AUC, per megayak.)
+- **Value counts** (how many rows share the value) add a little: a tree can trust a common value's encoding more.
+
+(`FeatureEngineering_TE.ipynb`)
+
+## Tuning
+
+Optuna on fold 0 at learning rate 0.1, then all 5 folds at 0.03. 37 trials; 4 pruned; the search stopped itself
+after 7 trials without a new best.
+
+- **Best settings:** 3 leaves, `min_child_samples` 542, `colsample_bytree` 0.28, `subsample` 0.82, `reg_lambda` 1.7,
+  `reg_alpha` 0.21, `max_bin` 127. The top 10 trials all share this shape: **3 leaves, ~30% of columns per tree,
+  hundreds of rows per leaf.**
+- Result: **0.83651** (untuned on the same features: 0.83622). Lowering the learning rate from 0.1 to 0.03 added
+  only +0.00004 on fold 0.
+- The pruner was set lenient on purpose (bottom 25%, 500-tree warm-up): the best trials are heavily regularized and
+  learn slowly, so they look weak early.
+
+(`Tuning_LGBM_TE.ipynb`, study saved in `optuna_lgbm_te.db`)
+
+## GLM-boosted trees: the best single models
+
+A logistic regression on the encodings (plus 10 column-pair keys, `features.JOINT_PAIRS`) gets the additive part
+right; trees then **start from its logit** (`init_score` / `base_margin`) and fit only what it misses.
+
+| member | OOF AUC | megayak's |
+|---|---|---|
+| `glm_te` (logistic regression) | 0.83546 | 0.83546 |
+| `glm_cnt` (+ log value counts) | 0.83583 | 0.83583 |
+| `glm_boost_lgb` | 0.83691 | 0.83690 |
+| **`glm_boost_xgb`** | **0.83695** | 0.83694 |
+| `glm_boost_raw` (raw view + counts, from `glm_cnt`) | 0.83680 | 0.83680 |
+
+- Each booster adds about **+0.0015 on top of its GLM**, and the best is +0.00044 over the tuned LightGBM.
+- **Reproduces megayak's numbers to within 0.00001**, which validates our encodings, pair keys, folds and starting
+  scores end to end.
+
+(`GLM_Boosted_Trees.ipynb`)
+
+## Neural nets on value tokens
+
+Every key becomes a token with a learned 16-number embedding; a residual MLP (256 wide, 2 blocks) reads the tokens
+plus the standardized numbers. 3 seeds per fold, averaged.
+
+| member | epochs | OOF AUC | megayak's closest |
+|---|---|---|---|
+| **`nn_tok_e1`** | **1** | **0.83629** | 0.83529 |
+| `nn_tok` | 2 | 0.83557 | 0.83502 |
+| `nn_tok_lite` (no exact-value token for columns with > 200 values) | 3 | 0.83555 | 0.83529 |
+
+- **One epoch is best**, better than 2 epochs on all 5 folds: the net starts memorizing rare tokens quickly.
+- **Seed averaging** is worth +0.0003 on a fold (1 seed 0.83600 vs 3 seeds 0.83628 on fold 0), and puts our nets
+  0.0005-0.001 above megayak's single-seed nets.
+- About 30 s per net per epoch on 6 CPU threads.
+
+(`NN_Tokens.ipynb`)
+
+## Stacking and diversity
+
+| combiner (nested CV) | AUC |
+|---|---|
+| **logistic regression on standardized logits, `C=0.1`** | **0.83712** (public LB **0.83851**) |
+| hill climbing (Caruana selection) | 0.83708 |
+| plain rank average | 0.83695 (= best single member) |
+
+- **Diversity, not strength, now limits the stack.** The three GLM boosters correlate at 0.999 with each other; the
+  token nets at about 0.995 with the trees; raw CatBoost at about 0.993.
+- **Weak but different members earn real weight.** Raw CatBoost (0.8355 alone) gets stack weight 0.22, and the
+  2-epoch net (0.8356) matters more than the stronger 1-epoch net.
+- **A plain average gains nothing** because it gives the weak baselines (raw XGBoost 0.833) the same say as the best
+  members.
+- Drop-one test: no single member costs more than 0.00004 when removed, so most members overlap heavily.
+- The submission's first rows nearly match megayak's published submission (0.781 vs 0.784, 0.159 vs 0.161, ...),
+  an independent check on the whole pipeline.
+
+(`Stack.ipynb`)
+
+## Practical notes
+
+- On this CPU: LightGBM on raw features ~45 s per 5-fold run; CatBoost defaults ~13 min; the 144-column
+  target-encoded LightGBM at learning rate 0.03 ~15 min.
+- XGBoost's default learning rate (0.3) makes early stopping cut it off at 30-40 trees, which is most of why its
+  baseline lagged.
+- pandas 3 reads text columns with a string dtype, not `object`: select columns with `select_dtypes('number')`.
+- When shuffling a `category` column (permutation importance), keep the dtype, or LightGBM refuses to predict.

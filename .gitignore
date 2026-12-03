@@ -41,3 +41,4 @@ catboost_info/
 *.joblib
 kaggleS6E12/oof/
 kaggleS6E12/submissions/
+kaggleS6E12/logs/
