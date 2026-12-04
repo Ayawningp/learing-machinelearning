@@ -11,6 +11,7 @@
 | Submitted stack (12 members, `submissions/stack_12m.csv`) | 0.83712 (nested CV), **0.83851 public LB** |
 | Submitted stack (14 members incl. `gen_tf_*`, `submissions/stack_14m.csv`) | 0.83732 (nested CV), **0.83854 public LB** |
 | **Current stack** (18 members, + `glm_step`, `step_boost`, `step_boost_xgb`, `cb_tok`; z-logit, `C=1.0`) | **0.83736** (nested CV), not submitted |
+| **Same stack + refit test predictions** (`submissions/stack_refit.csv`) | 0.83736 (test-only change), **0.83862 public LB** |
 | Reference: megayak's public stack, same folds | 0.83716 (public LB 0.83866) |
 
 **CV tracks the leaderboard.** The public score is +0.00139 above nested CV; megayak's gap is +0.00150. So the
@@ -43,9 +44,16 @@ not from making existing members slightly stronger.
 **The stack has plateaued.** Steps 4 and 5 added four members worth +0.00004 together (positive on all 5 folds).
 New members now overlap almost fully with what the stack has, so step 6 (refitting for test predictions; megayak
 measured about +0.0004 on the public board) is the most promising next step.
-6. **Refit every member on all training rows** for its test predictions (encodings from all rows, 1.25x the folds'
-   mean number of trees), and blend the refit with the fold average by rank. megayak measured about +0.0004 on the
-   public board. Changes test predictions only, so CV won't show it.
+6. ~~Refit every member on all training rows~~ Done 2026-12-04 (`Refit.ipynb`, 3 h, of which `cb_tok` took 2 h 40 min).
+   16 of 18 members refitted (`submissions/<member>_refit.csv`); `gen_tf_*` keep their fold average. Every refit's test
+   predictions correlate 0.993-1.000 with its fold average (lowest: raw `xgb`, 46 trees at learning rate 0.3), and mean
+   logits move by at most 0.02. `Stack.ipynb` applies the same weights to them and rank-averages with the fold-average
+   stack: **`submissions/stack_refit.csv`**, rank corr 0.9999 with `stack.csv`. **Public LB 0.83862**, +0.00008 over the
+   14-member stack (0.83854). That's well short of megayak's +0.0004 but inside public-board noise (±0.0001), and it
+   mixes two changes: four new members (+0.00004 CV) and the refit.
+   - If `cb_tok` is ever refitted again, give CatBoost an explicit `thread_count=12` and progress output: the refit
+     ran on only ~6-9 cores (probably limited by `torch.set_num_threads` earlier in the notebook) and 2.5x slower than
+     expected.
 7. **The original 5,000-row dataset** (uditjain13, *Employee Attrition and HR Analytics 2026*). Needs the Kaggle
    API (step 2) to download. Ideas: a logistic regression trained only on the original rows as an
    extra member (scores 0.816 on our train, per the day-one reading post); appending original rows with a source flag.
@@ -62,4 +70,5 @@ After adding any member: save `oof/<name>.csv` and `submissions/<name>.csv` on t
 | date | file | nested CV | public LB | notes |
 |---|---|---|---|---|
 | 2026-12-03 | `submissions/stack_12m.csv` (12-member z-logit stack, `C=0.1`) | 0.83712 | 0.83851 | first submission; LB - CV = +0.00139 (megayak: +0.00150) |
-| 2026-12-03 | `submissions/stack.csv` (14 members, + `gen_tf_e10` / `gen_tf_e20`) | 0.83732 | **0.83854** | +0.00003 on LB vs +0.0002 in CV. Resampling 60k-row public-sized subsets of OOF: expected gain +0.00019 ± 0.00009, so +0.00003 is a ~6% tail draw. Not leakage: on OOF rows never used for gen_tf's epoch selection the gain is +0.00021 |
+| 2026-12-03 | `submissions/stack.csv` (14 members, + `gen_tf_e10` / `gen_tf_e20`) | 0.83732 | 0.83854 | +0.00003 on LB vs +0.0002 in CV. Resampling 60k-row public-sized subsets of OOF: expected gain +0.00019 ± 0.00009, so +0.00003 is a ~6% tail draw. Not leakage: on OOF rows never used for gen_tf's epoch selection the gain is +0.00021 |
+| 2026-12-04 | `submissions/stack_refit.csv` (18 members + refit test predictions, rank-averaged with the fold-average stack) | 0.83736 | **0.83862** | +0.00008 over the 14-member stack; LB - CV = +0.00126. Combines 4 new members and the refit, so the two effects can't be separated without also submitting `stack.csv`. megayak: 0.83866 |

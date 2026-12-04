@@ -186,6 +186,22 @@ pairs (`max_ctr_complexity=2`), megayak's settings (depth 6, learning rate 0.08,
 - **Hardly helps the stack:** 0.83735 → 0.83736, mixed signs across folds. Rank correlation 0.994-0.996 with the
   other strong members, and the stack already has the raw CatBoost for whatever CatBoost-specific ranking it adds.
 
+## Refitting on all training rows
+
+Every member except `gen_tf_*` retrained once on all 699,689 rows (encodings from all rows; 1.25x the folds' mean
+best iteration; same epochs and seeds for the nets). (`Refit.ipynb`)
+
+- **Refits agree closely with the fold averages:** rank correlation 0.9994-1.0000 for the GLM-based members and
+  `lgbm_te_tuned`, 0.9986-0.9993 for `cb_tok` and the nets, 0.993-0.998 for the raw baselines. Mean logits shift by
+  at most 0.02, so the stack's standardization still fits.
+- Raw CatBoost needed its learning rate fixed at 0.151239: the fold models never set one, and CatBoost picks it
+  automatically from the data size and whether there is a validation set.
+- The refit stack and the fold-average stack rank test rows almost identically (0.9999); `stack_refit.csv` averages
+  the two by rank. The public score is the only check.
+- **Public LB 0.83862** (`stack_refit.csv`), +0.00008 over the 14-member stack's 0.83854. That's smaller than
+  megayak's +0.0004 for refitting, but within the board's noise (±0.0001 for changes this small), and it includes the
+  four new members too. We're now 0.00004 behind megayak's public 0.83866.
+
 ## Stacking and diversity
 
 | combiner (nested CV) | AUC |
