@@ -54,10 +54,8 @@ measured about +0.0004 on the public board) is the most promising next step.
    - If `cb_tok` is ever refitted again, give CatBoost an explicit `thread_count=12` and progress output: the refit
      ran on only ~6-9 cores (probably limited by `torch.set_num_threads` earlier in the notebook) and 2.5x slower than
      expected.
-7. **The original 5,000-row dataset** (uditjain13, *Employee Attrition and HR Analytics 2026*). Needs the Kaggle
-   API (step 2) to download. **Now in `data/employee_attrition_hr_2026.csv`** (5,000 rows, same 27 features plus
-   `employee_id`, 17.9% attrition, no missing values or duplicates). Ideas: a logistic regression trained only on the original rows as an
-   extra member (scores 0.816 on our train, per the day-one reading post); appending original rows with a source flag.
+7. ~~The original 5,000-row dataset~~ Done 2026-12-04, **nothing helps**: see CLOSED_IDEAS.md ("The original
+   dataset"). The file stays in `data/employee_attrition_hr_2026.csv`.
 8. **Small clean-ups**
    - `glm_cnt`'s solver hits nearly collinear inputs, falls back to lbfgs and stops at its iteration cap. The score
      matches megayak's exactly, so it's harmless, but raising `max_iter` would silence the warning.
@@ -69,20 +67,19 @@ From github.com/cdeotte/kaggle-playground-solutions (2026-12-04; README and the 
 stacks with an L2 logistic regression on logits, like ours, and his stacks beat their best single model by
 +0.0004 to +0.0007. Ranked by fit with what we have:
 
-1. **Use the original dataset as features** (s6e3, whose synthetic data also came from a small original): snap each
-   value to its nearest original value (+ the difference), attrition priors from the original, distances to the
-   nearest original rows, and appending original rows to the training folds. This is step 7 above.
+1. ~~Use the original dataset as features~~ (s6e3: snap values, original priors, kNN to the original, appended
+   rows). Tested in step 7: none of it helps here (CLOSED_IDEAS.md).
 2. **RealMLP / TabM** (`pytabkit`): a different net family from our token MLP. s6e3 0.91829 (his 4th-best kind of
    model), s6e10 RealMLP with 8 seeds. Probably feasible on CPU; time it on one fold first.
-3. **kNN features:** XGBoost on kNN to the original rows (k=1) + nested kNN within train (k=80). Different
-   information from per-value encodings. s6e3 0.91572.
+3. **kNN features:** nested kNN within train (k=80) as XGBoost inputs (s6e3 0.91572). The kNN-to-original half
+   is tested and closed (step 7); kNN within train is still open.
 4. **Logistic regression on many pair encodings, expanded to z, z², z³** (s6e3, 171 pairs, 0.91601). Cheap. Ours
    use 10 pairs: try all 351.
 5. **GPT-2 target-first classifier:** the strongest single model in s6e9 and s6e10. Same idea as `gen_tf` (which
    already earns the biggest stack weight), but needs a GPU: Kaggle notebook only.
-6. **TabPFN fitted on the 5,000 original rows**, its prediction fed to XGBoost (s6e3, 0.91651). Reopens the TabPFN
-   entry in CLOSED_IDEAS: with the original as its context it no longer needs 700k rows. Still GPU-only for scoring
-   1M rows.
+6. **TabPFN fitted on the 5,000 original rows**, its prediction fed to XGBoost (s6e3, 0.91651). Unlikely now: in
+   step 7, every model fitted on the original rows (logistic regression 0.816, kNN 0.807) added nothing to the stack.
+   GPU-only anyway.
 7. **Stack details:** rank-calibrate each member's OOF onto a shared grid fold by fold before the logistic stack,
    and average 10 fits for test. Small, cheap to try.
 

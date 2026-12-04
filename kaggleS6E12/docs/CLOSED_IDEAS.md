@@ -60,6 +60,35 @@ used as joint target-encoded keys for the GLMs, but not for plain trees.
   over ~1M rows on CPU would take many hours. Reopen if: a GPU is available *and* it's fed our target encodings as
   inputs, purely as a diversity member.
 
+## The original dataset
+
+`data/employee_attrition_hr_2026.csv` (uditjain13, 5,000 rows, same 27 features, 17.9% attrition). Tested
+2026-12-04. Reopen if: a model needs a small clean sample of the label rule (e.g. TabPFN context), but expect little.
+
+- **How the synthetic data relates to it:** 98-100% of every column's train values occur exactly in the original
+  (income 98%, the rest 99.9-100%), but no train row is a copy of an original row. So Chris Deotte's "snap to the
+  nearest original value" features (s6e3) would be almost all zeros here. *Not built.*
+- **The original's per-value rates are weaker than train's own:** e.g. burnout 0.757 vs 0.779 single-feature AUC
+  (train's in-sample). 5k rows can't estimate per-value rates as well as 700k.
+- **Members built only from the original**, added to the 18-member nested stack (0.83736). None helped, each
+  -0.00001 to -0.00002:
+
+  | candidate | AUC on train | stack change |
+  |---|---|---|
+  | logistic regression fitted on the original | 0.81598 | -0.00001 |
+  | kNN to the original rows (attrition share of the k nearest; k = 10 / 30 / 100) | 0.724 / 0.778 / 0.807 | -0.00002 / -0.00002 / -0.00001 |
+  | GLM on train folds, inputs = the original's per-value rates of the 53 keys | 0.83302 | -0.00001 |
+
+- **Appending the original rows to each training fold** (4-leaf LightGBM, raw features, 0.83577 without):
+
+  | | weight 1 | weight 5 | weight 20 |
+  |---|---|---|---|
+  | no source flag | +0.00001 (2/5 folds) | -0.00030 (0/5) | -0.00205 (0/5) |
+  | with `is_orig` flag | +0.00001 (2/5) | -0.00021 (1/5) | -0.00166 (0/5) |
+
+  The more weight the original gets, the worse: the generator gave each value its own rate, so the synthetic label
+  rule differs from the original's.
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the
