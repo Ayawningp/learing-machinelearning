@@ -9,7 +9,8 @@
 | First baseline (LightGBM, raw features, defaults) | 0.83485 |
 | Best single models: `glm_boost_xgb` / `gen_tf_e20` | 0.83695 / 0.83694 |
 | Submitted stack (12 members, `submissions/stack_12m.csv`) | 0.83712 (nested CV), **0.83851 public LB** |
-| **Current stack** (14 members incl. `gen_tf_e10`, `gen_tf_e20`; z-logit, `C=0.1`) | **0.83732** (nested CV), **0.83854 public LB** |
+| Submitted stack (14 members incl. `gen_tf_*`, `submissions/stack_14m.csv`) | 0.83732 (nested CV), **0.83854 public LB** |
+| **Current stack** (18 members, + `glm_step`, `step_boost`, `step_boost_xgb`, `cb_tok`; z-logit, `C=1.0`) | **0.83736** (nested CV), not submitted |
 | Reference: megayak's public stack, same folds | 0.83716 (public LB 0.83866) |
 
 **CV tracks the leaderboard.** The public score is +0.00139 above nested CV; megayak's gap is +0.00150. So the
@@ -31,15 +32,17 @@ not from making existing members slightly stronger.
    nested CV, +0.0002 on all 5 folds; public LB 0.83854 (+0.00003). Details in DISCOVERIES.md.
    - More seeds can be trained on a Kaggle GPU with the author's scripts (`data/gen_tf/gen_member_*.py`, about
      3 h per 20-epoch seed on a T4); the author's later uploads can just be re-downloaded.
-4. **CatBoost on value tokens (`cb_tok`).** Every key from `features.py` as a categorical feature next to the 20
-   numbers; CatBoost's ordered target statistics and its own category pairs (`max_ctr_complexity=2`). megayak's
-   settings: depth 6, learning rate 0.08, `l2_leaf_reg` 10, early stopping 300. It was the most heavily weighted
-   member in megayak's stack (0.36), and our raw CatBoost baseline already earns weight 0.22 despite scoring only
-   0.8355. **Cost: about 4 hours on CPU, run it overnight.**
-5. **Staircase GLM (`glm_step`) and trees started from it (`step_boost`, `step_boost_xgb`).** A sparse logistic
-   regression with one coefficient per value of every key (about 11k one-hot columns) plus 20 quantile bins per
-   number, L2 `C=0.003`. megayak: 0.83621 alone, boosters about 0.8366. The boosters need the GLM's logit on its own
-   training rows *cross-fitted* (inner 5-fold), or the trees learn little. Cost: about 30-45 minutes.
+4. ~~CatBoost on value tokens (`cb_tok`)~~ Done 2026-12-03 (`CatBoost_Tokens.ipynb`, 3.6 h; 33-60 min per fold
+   depending on CPU sharing): **0.83640**, +0.0009 over raw CatBoost on every fold. But the stack only moves 0.83735 →
+   0.83736, with mixed signs across folds. megayak gave it weight 0.36; ours is 0.23 and dropping it costs 0.00001.
+5. ~~Staircase GLM (`glm_step`) and trees started from it (`step_boost`, `step_boost_xgb`)~~ Done 2026-12-03
+   (`GLM_Staircase.ipynb`, 73 min while sharing the CPU with `cb_tok`): 0.83621 / 0.83659 / 0.83666, matching
+   megayak. Stack 0.83732 → 0.83735 nested CV, +0.00001 to +0.00006 on all 5 folds. Too small to see on the public
+   board (noise ≈ ±0.0001), so not worth a submission on its own.
+
+**The stack has plateaued.** Steps 4 and 5 added four members worth +0.00004 together (positive on all 5 folds).
+New members now overlap almost fully with what the stack has, so step 6 (refitting for test predictions; megayak
+measured about +0.0004 on the public board) is the most promising next step.
 6. **Refit every member on all training rows** for its test predictions (encodings from all rows, 1.25x the folds'
    mean number of trees), and blend the refit with the fold average by rank. megayak measured about +0.0004 on the
    public board. Changes test predictions only, so CV won't show it.

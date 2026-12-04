@@ -152,12 +152,48 @@ log P(fields | 1) - log P(fields | 0). Trained by jinusun on a Kaggle T4 on **ou
 
 (`Stack.ipynb`)
 
+## Staircase GLM
+
+A sparse logistic regression with one coefficient per value of every key (53 single-column keys + the 10 pair keys)
+and 20 quantile bins per number: 10,905 one-hot columns, L2 `C=0.003`. Trees then start from its logit, like the
+`glm_boost_*` members. (`GLM_Staircase.ipynb`)
+
+| member | OOF AUC | megayak's |
+|---|---|---|
+| **`glm_step`** | **0.83621** | 0.83621 |
+| `step_boost` (LightGBM, tuned settings) | 0.83659 | about 0.8366 |
+| `step_boost_xgb` (XGBoost, depth 3) | 0.83666 | about 0.8366 |
+
+- **Our best GLM:** +0.00075 over `glm_te` (0.83546), which reads precomputed target encodings. Fitting every
+  value's effect jointly beats estimating each key's rate on its own.
+- **The pair keys matter:** fold 0 rises from 0.83579 without them to 0.83623 with them. `C=0.003` beat 0.001,
+  0.01 and 0.03 on fold 0.
+- **Cross-fitting the trees' starting score is necessary.** On its own training rows the GLM scores about 0.839
+  in-sample vs 0.836 cross-fitted (inner 5-fold), so an in-sample starting score would be overconfident.
+- **The boosters add less on top of it** (+0.0004) than the `glm_boost_*` members add on top of `glm_te` (+0.0015),
+  and end up 0.0003 weaker: the staircase GLM leaves less for the trees to find.
+- **Small stack gain:** 0.83732 → 0.83735 nested CV, +0.00001 to +0.00006 on every fold. Rank correlation 0.997
+  with the `glm_boost_*` members, so they mostly overlap with what the stack already has.
+
+## CatBoost on value tokens
+
+The 53 keys as categorical features next to the 21 raw numbers; CatBoost's ordered target statistics and category
+pairs (`max_ctr_complexity=2`), megayak's settings (depth 6, learning rate 0.08, `l2_leaf_reg` 10).
+(`CatBoost_Tokens.ipynb`)
+
+- **`cb_tok`: 0.83640**, +0.0009 over raw CatBoost (0.83552) on every fold, from 1,300-2,200 trees per fold.
+- Most of its importance is in the keys, above all the integer parts of burnout and engagement (`k_i_*`).
+- **Hardly helps the stack:** 0.83735 → 0.83736, mixed signs across folds. Rank correlation 0.994-0.996 with the
+  other strong members, and the stack already has the raw CatBoost for whatever CatBoost-specific ranking it adds.
+
 ## Stacking and diversity
 
 | combiner (nested CV) | AUC |
 |---|---|
 | logistic regression on standardized logits, `C=0.1` (12 members, before `gen_tf`) | 0.83712 (public LB **0.83851**) |
-| **same, 14 members incl. `gen_tf_e10` / `gen_tf_e20`** | **0.83732** (public LB 0.83854) |
+| same, 14 members incl. `gen_tf_e10` / `gen_tf_e20` | 0.83732 (public LB 0.83854) |
+| same, 17 members incl. `glm_step` / `step_boost` / `step_boost_xgb` (`C=1.0`) | 0.83735 |
+| **same, 18 members incl. `cb_tok` (`C=1.0`)** | **0.83736** |
 | hill climbing (Caruana selection) | 0.83708 |
 | plain rank average | 0.83695 (= best single member) |
 
