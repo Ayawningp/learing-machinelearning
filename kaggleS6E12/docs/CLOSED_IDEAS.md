@@ -89,6 +89,22 @@ used as joint target-encoded keys for the GLMs, but not for plain trees.
   The more weight the original gets, the worse: the generator gave each value its own rate, so the synthetic label
   rule differs from the original's.
 
+## RealMLP (`pytabkit`)
+
+`RealMLP.ipynb`, tested 2026-12-04 (idea 2 from Chris Deotte's solutions). `RealMLP_TD_Classifier` on CPU, 16 epochs,
+batch 2,048, no early stopping, otherwise defaults; 5-8 min per fold. Fold-0 AUC barely moves from 4 to 16 epochs
+(raw 0.83209 → 0.83293, keys 0.83508 → 0.83546), so more epochs won't change the verdict.
+
+| member | inputs | OOF AUC | closest member (rank corr) | stack change |
+|---|---|---|---|---|
+| `realmlp_raw` | 27 raw columns | 0.83105 (folds 0.830-0.833) | `catboost` 0.982 | -0.00002 |
+| `realmlp_keys` | raw + 47 value keys as categoricals | 0.83508 | `lgbm_te_tuned` 0.992 | -0.00001 |
+| both | | | | -0.00001 |
+
+Weaker than our token net (`nn_tok_e1` 0.8363) and no new ranking. The OOF/predictions stay in `oof/` and
+`submissions/`, not in `MEMBERS`. TabM (same package) is *not tested*; expect the same. Reopen if: a GPU allows
+many seeds and the tuned (HPO) RealMLP.
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the

@@ -69,8 +69,8 @@ stacks with an L2 logistic regression on logits, like ours, and his stacks beat 
 
 1. ~~Use the original dataset as features~~ (s6e3: snap values, original priors, kNN to the original, appended
    rows). Tested in step 7: none of it helps here (CLOSED_IDEAS.md).
-2. **RealMLP / TabM** (`pytabkit`): a different net family from our token MLP. s6e3 0.91829 (his 4th-best kind of
-   model), s6e10 RealMLP with 8 seeds. Probably feasible on CPU; time it on one fold first.
+2. ~~RealMLP / TabM~~ (`pytabkit`). RealMLP tested 2026-12-04 (`RealMLP.ipynb`, 64 min): 0.83105 on raw columns,
+   0.83508 with value keys; neither helps the stack (-0.00001 / -0.00002). See CLOSED_IDEAS.md.
 3. **kNN features:** nested kNN within train (k=80) as XGBoost inputs (s6e3 0.91572). The kNN-to-original half
    is tested and closed (step 7); kNN within train is still open.
 4. **Logistic regression on many pair encodings, expanded to z, z², z³** (s6e3, 171 pairs, 0.91601). Cheap. Ours
