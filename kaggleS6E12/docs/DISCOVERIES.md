@@ -186,6 +186,24 @@ pairs (`max_ctr_complexity=2`), megayak's settings (depth 6, learning rate 0.08,
 - **Hardly helps the stack:** 0.83735 → 0.83736, mixed signs across folds. Rank correlation 0.994-0.996 with the
   other strong members, and the stack already has the raw CatBoost for whatever CatBoost-specific ranking it adds.
 
+## Logistic regression on all 351 pair encodings (`glm_pairs`)
+
+`GLM_Pairs.ipynb`, tested 2026-12-04 (idea 4 from Chris Deotte's solutions, s6e3). Inputs: logit of the OOF target
+encoding of the 53 single keys + every pair of the 27 columns (351 pair keys, coded like `JOINT_PAIRS`), 404
+standardized columns; L2 logistic regression with torch L-BFGS (chunked, since sklearn's copies don't fit in RAM).
+
+- Fold-0 AUC: single keys z 0.83389, z/z²/z³ 0.83475; + 351 pairs z **0.83620**, z/z²/z³ 0.83612 (3x slower). `C`
+  0.1 vs 1.0: no difference. The cubic terms help single keys, not the pair model.
+- Full run (z only, `C=1`, 500 L-BFGS iterations, stops at the cap): **OOF 0.83612** (folds 0.83618 / 0.83641 /
+  0.83524 / 0.83683 / 0.83593). That's the second-best GLM, close to `glm_step` (0.83621) and well above `glm_te`
+  (0.83546) with its 10 chosen pairs. 13-48 min per fold, 1 h 50 min in all.
+- Rank corr 0.995-0.996 with `glm_boost_*`, `glm_te`, `glm_cnt`. **Stack +0.00001** (0.83736 → 0.83738, i.e.
+  +0.000014; folds +0.00002 +0.00004 -0.00006 +0.00005 +0.00002). Inside CV noise, but added to the stack anyway
+  (zstack weight 0.19): **public LB 0.83867**, +0.00005 over the 18-member refit stack (0.83862), also inside
+  public noise (±0.0001). Kept since it costs nothing to keep. Not refitted (the stack uses its fold average).
+
+Next: trees started from its logit (`pairs_boost`), like `glm_boost_*` from `glm_te` (+0.0015 over the GLM).
+
 ## Refitting on all training rows
 
 Every member except `gen_tf_*` retrained once on all 699,689 rows (encodings from all rows; 1.25x the folds' mean
