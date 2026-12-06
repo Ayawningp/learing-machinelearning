@@ -14,7 +14,7 @@
 | Same stack + refit test predictions (`submissions/stack_refit_18m.csv`) | 0.83736 (test-only change), **0.83862 public LB** |
 | 19 members (+ `glm_pairs`; refit, `submissions/stack_refit.csv`) | **0.83738** (nested CV), **0.83867 public LB** |
 | **Current stack:** 8 members chosen by nested selection from our 19 + 120 public members (`submissions/stack_sel8.csv`) | **0.83753** (nested, selection included), **0.83880 public LB** |
-| Same + `glm_boost_xgb` refit, rank-averaged (`submissions/stack_sel8_refit.csv`) | test-only change (rank corr 0.99999), not submitted |
+| **Same + `glm_boost_xgb` refit, rank-averaged** (`submissions/stack_sel8_refit.csv`) | test-only change (rank corr 0.99999), **0.83882 public LB** |
 | Reference: megayak's public stack, same folds | 0.83716 (public LB 0.83866) |
 
 **CV tracks the leaderboard.** The public score is +0.00139 above nested CV; megayak's gap is +0.00150. So the
