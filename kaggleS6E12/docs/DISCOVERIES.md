@@ -243,6 +243,91 @@ best iteration; same epochs and seeds for the nets). (`Refit.ipynb`)
 
 (`Stack.ipynb`)
 
+## Public OOF banks
+
+Collected 2026-12-05 (`public_pool.py`). Many competitors publish out-of-fold (OOF) and test predictions as Kaggle
+datasets, on **the same split as ours**: `StratifiedKFold(5, shuffle=True, random_state=42)`. That's checked: the
+fold files shipped by dimitriostsiakoulias, areebbb and qiuqiuh match `data/folds.csv` row for row. So these
+members drop straight into our stack, like `gen_tf` did.
+
+**Sources** (downloaded to `data/public/<owner>__<slug>/`, gitignored, 1.2 GB; all CC0 except lucifer19's
+"other", whose own DeepFM member is CC0):
+
+| dataset | members kept | best OOF AUC | what's in it |
+|---|---|---|---|
+| `goodpjw2008/s6e12-attrition-series-artifacts` | 33 | 0.83694 | his own gen-TF seeds (`gtf_*`), TE trees, RealMLP on tokens |
+| `qiuqiuh/s6e12-gentf-surprise-oof-audit-bank` | 25 | 0.83656 | CatBoost, gen-TF v3/v4, TabM, DCNv2, FM on 351 pairs, GAMs, "Bayes" transformer |
+| `areebbb/s6e12-screened-ga2m-token-realmlp-oof` | 25 | 0.83655 | screened GA2Ms, GAMs, TE trees, RealMLP |
+| `dimitriostsiakoulias/s6e12-attrition-oof-test-predictions` | 17 | 0.83687 | MSTE trees, RealMLP/TabM, fixed-order causal transformers |
+| `superduperspacezebra/s6e12-hier-pvte-bpe-pmi-tabm-oof` | 14 | 0.83688 | BPE-PMI GPU trees, TabM-16, PLR-MLP, DCNv2, GA2M |
+| `monya1/s6e12-diverse-members-oof-bank` | 3 | 0.83685 | RealMLP variants, pair LightGBM from a GLM start |
+| `jinusun/s6e12-pair-token-members-oof` | 2 | 0.83675 | CatBoost and RealMLP on pair tokens |
+| `lucifer19/golden-signal-s6e12-members` | 1 | 0.83556 | DeepFM on value tokens |
+
+**Left out on purpose:**
+- superduperspacezebra's `our10_*` members: trained on a **10-fold** split, so their OOF isn't on our folds.
+- Blends of other people's members: lucifer19's `submission_*.csv`, qiuqiuh's `champion_stack`. A stack member
+  should be a model, not another stack.
+- 8 near-duplicates (Pearson > 0.9995 on the standardized logit), keeping the stronger one. For example,
+  goodpjw2008's `gamb_l4` and `gamb_l4_r` are identical, and several of areebbb's members match goodpjw2008's.
+
+That leaves a pool of **139 members, 19 of them ours**. Their test predictions sit on the same scale as their OOF
+(largest mean shift 0.008 OOF standard deviations), so nothing looks leaky or misaligned. The best public single
+models are no better than ours: `glm_boost_xgb` at 0.83695 is tied with goodpjw2008's `gtf_big_*` (0.83694).
+
+**What the pool is worth** (nested CV, z-logit logistic stack):
+
+| stack | members | nested AUC |
+|---|---|---|
+| ours (= `Stack.ipynb`) | 19 | 0.83739 |
+| everything, `C=1` | 139 | 0.83758 |
+| everything, `C=0.01` | 139 | 0.83765 |
+| goodpjw2008's Part 4 (his numbers; 265 members, `C=0.01`) | 265 | 0.83779 |
+
+goodpjw2008's notebook ("S6E12 Part 4 | 265 OOF + GenTF Bag", public LB 0.83891) shows the gain grows with breadth:
+6 members 0.83686, 60 0.83738, 216 0.83763, 265 0.83779. A new *kind* of member helped more than another seed:
+dimitriostsiakoulias' fixed-order generative members +6e-5, against +0.3e-5 for bagging more gen-TF seeds. His
+negative results match ours (original-dataset pair evidence, rank-Gauss inputs, naive Bayes members). His LB
+0.83891 is a blend that's 98% another public submission, not his stack.
+
+**Nested forward selection** (`stack_select.py`, 2026-12-05, 4 h 40 min on CPU). For each outer fold, members are
+added greedily using only the other 4 folds (inner CV); the chosen sets of size 1-25 are then scored on the held-out
+fold. The selection is part of what's scored, so the curve is honest. (Speed-up: every candidate is screened with
+one coefficient fitted on top of the current stack's logit; the best 5 get a full inner-CV refit.)
+
+| members | 1 | 2 | 3 | 4 | 5 | 8 | 12 | 15 | 18 | 25 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nested AUC | 0.83682 | 0.83720 | 0.83735 | 0.83746 | 0.83749 | **0.83753** | 0.83754 | 0.83755 | 0.83758 | 0.83758 |
+
+- **4 members beat our 19** (0.83746 vs 0.83739). **18 members match the blind 139-member blend** at `C=1` (0.83758).
+  8 members keep 0.83753, within 0.00005 of the plateau.
+- **The picks are stable across outer folds.** In all 5 folds' first 15: dimitriostsiakoulias' fixed-order causal
+  transformers `m019_r1b_causal_rev` and `m021_r1b_causal_csv_order`. In 4 of 5: `glm_boost_xgb`, `glm_te`,
+  qiuqiuh's `gentf_v4_swiglu` and `lgb_dual_d3`. One of goodpjw2008's `gtf_big` seeds is picked in every fold.
+- **Final order on all rows** (inner-CV AUC, gain): `glm_boost_xgb` 0.83694; goodpjw2008 `gtf_big_s21` 0.83734
+  (+0.00039); dimitriostsiakoulias `m019_r1b_causal_rev` 0.83746 (+0.00012); qiuqiuh `gentf_v4_swiglu` 0.83752
+  (+0.00006); `m021_r1b_causal_csv_order` 0.83755; `m018_r1b_causal` 0.83757; monya1 `realmlp_short8ep` 0.83760;
+  superduperspacezebra `our5_k13_a5f_lgb_sd4_std` 0.83761. Picks 9-25 add +0.00001 or nothing each (0.83766 at 25).
+- **What the stack wants:** one strong GLM-boosted tree model (ours), one generative transformer (goodpjw2008's
+  `gtf_big` replaces our `gen_tf`), and the *fixed-order* generative transformers, which rank rows differently from
+  the random-order ones (rank corr 0.992-0.994 with the stack). Of our other 18 members, only `glm_te`,
+  `nn_tok_lite`, `nn_tok` and `glm_pairs` appear at all, from pick 10 on.
+
+**The 8-member stack** (`stack_submit.py 8` → `submissions/stack_sel8.csv`; test = members' fold averages):
+- Honest nested AUC **0.83753**; CV of this exact set 0.83761 (slightly optimistic: the set was chosen on all rows).
+  `C` from 1 to 0.01 gives the same score; `C=0.1` used.
+- Weights: `glm_boost_xgb` 0.41, `gtf_big_s21` 0.38, `gentf_v4_swiglu` 0.26, `m019` 0.22, `lgb_sd4_std` 0.20,
+  `m018` 0.16, `m021` 0.15, `realmlp_short8ep` -0.14. The negative weight is a weak but different member being used
+  as a correction.
+- Test rank corr with our LB-0.83867 submission (`stack_refit.csv`): 0.99938.
+
+**Less correlated isn't the same as useful.** Every pool member outside the 8 was tested on top of the stack (one
+coefficient on the stack's OOF logit, 5-fold CV; `logs/pool_vs_stack_sel8.csv`). The least correlated are areebbb's
+identity GAMs (rank corr 0.959-0.960, AUC 0.830), `gam_c0.003` (0.971), plain `lr` (0.978), our raw `xgb` (0.986)
+and goodpjw2008's `toktf_v1`/`v2` (0.988). **None of the 131 adds anything** (best -0.12e-5, the cost of one fitted
+weight). The members that disagree with the stack mostly disagree where they're wrong; the different signal the
+stack needs comes from the fixed-order transformers, at 0.992-0.994.
+
 ## Practical notes
 
 - On this CPU: LightGBM on raw features ~45 s per 5-fold run; CatBoost defaults ~13 min; the 144-column
