@@ -41,9 +41,13 @@ differently from the random-order `gen_tf` (rank corr 0.992-0.994 with the stack
 - **CPU is out:** about 7.5 s per step, 68 min per epoch on this machine, so 57+ h for one 10-epoch run.
 - **Running on Kaggle GPU** (private script kernels on ashtonpeng's account, GPU on, internet off, competition data
   attached; committed runs, so they continue offline, 12 h limit per run):
-  - `ashtonpeng/s6e12-gen-fixed-rev`: `ORDER=rev`, D=192, 4 layers, 10 epochs. Pushed 2026-12-05, running.
-  - `ashtonpeng/s6e12-gen-fixed-bench`: 50-step benchmark (confirms CUDA, ms/step) before pushing `csv` and
-    `driver` (staged, not pushed).
+  - Done: `gen_rev_d192l4_e10_s0` (OOF 0.83595) and `gen_csv_d192l4_e10_s0` (0.83503), 61 min each on the GPU
+    (about 70 s per epoch). **Neither helps the 8-member stack** (+0.00000 each; replacing the public r1b members
+    costs 0.00004-0.00012). See DISCOVERIES.md.
+  - Running: `ashtonpeng/s6e12-gen-fixed-rev-big`: `ORDER=rev`, D=256, 6 layers, 8 heads (dimitriostsiakoulias'
+    size), 10 epochs, about 3 h. Tests whether size, not order, is what the r1b members have that ours don't.
+  - On hold: `ORDER=driver` (staged; a third order of the D=192 model is unlikely to help).
+  - `stack_try.py NEW...` tests new members against the 8-member stack (add / replace `m019` / replace all r1b).
 - **When done:** `kaggle kernels output ashtonpeng/s6e12-gen-fixed-<order> -p <dir>`, copy the fold `.npz` files
   into `data/gen_fixed/`, run `python gen_fixed.py` with the same `ORDER` locally (all folds cached → writes
   `oof/` and `submissions/`). Then add `gen_<order>_*` to `OURS` in `public_pool.py`, rebuild the pool, and test it

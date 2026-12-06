@@ -48,3 +48,4 @@ kaggleS6E12/data/public/
 kaggleS6E12/data/knn_f0_*.npy
 kaggleS6E12/data/public_pool.npz
 kaggleS6E12/data/public_selection.npy
+kaggleS6E12/data/gen_fixed/

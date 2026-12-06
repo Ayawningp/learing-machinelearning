@@ -331,6 +331,28 @@ and goodpjw2008's `toktf_v1`/`v2` (0.988). **None of the 131 adds anything** (be
 weight). The members that disagree with the stack mostly disagree where they're wrong; the different signal the
 stack needs comes from the fixed-order transformers, at 0.992-0.994.
 
+## Fixed-order generative transformer (our own)
+
+`gen_fixed.py`, 2026-12-05/06, on Kaggle GPU (private kernels `ashtonpeng/s6e12-gen-fixed-*`; 70 s per epoch, 61 min
+per 10-epoch run; 68 min per epoch on our CPU). jinusun's random-order generative transformer with the field order
+fixed for the whole run, scored in one exact pass, last epoch kept. Built because the nested selection kept
+dimitriostsiakoulias' fixed-order members (`m018`/`m019`/`m021`) in every fold.
+
+| member | order | OOF AUC | rank corr w/ 8-stack | w/ `m019` / `m021` / `m018` | stack: added | replaces `m019` |
+|---|---|---|---|---|---|---|
+| `gen_rev_d192l4_e10_s0` | reversed csv | 0.83595 | 0.9939 | 0.9863 / 0.9856 / 0.9882 | +0.00000 | -0.00004 |
+| `gen_csv_d192l4_e10_s0` | csv | 0.83503 | 0.9914 | 0.9840 / 0.9848 / 0.9854 | +0.00000 | -0.00005 |
+| both | | | | | +0.00000 | -0.00011 (replacing all three r1b) |
+
+(Folds for the 9-member stacks move by -0.00002 to +0.00003, i.e. noise.)
+
+- **Stronger alone than the public fixed-order members** (`m018` 0.83582, `m019` 0.83533, `m021` 0.83527), and they
+  rank rows differently from them (0.984-0.988), **but add nothing to a stack that already has them**, and can't
+  replace them.
+- So the fixed order alone isn't what makes the r1b members useful. They differ from ours in size (D=256, 6 layers vs
+  D=192, 4 layers) and tokens (39-40 bijective tokens, income split into 3 digits). Testing size next
+  (`gen-fixed-rev-big`).
+
 ## Practical notes
 
 - On this CPU: LightGBM on raw features ~45 s per 5-fold run; CatBoost defaults ~13 min; the 144-column
