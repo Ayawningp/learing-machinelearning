@@ -1,0 +1,13 @@
+{
+  "id": "ashtonpeng/s6e12-glm-boosted-shallow-trees",
+  "title": "S6E12 | GLM-Boosted Shallow Trees",
+  "code_file": "s6e12-glm-boosted-shallow-trees.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": ["playground-series-s6e12"],
+  "kernel_sources": []
+}
