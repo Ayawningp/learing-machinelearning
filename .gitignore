@@ -44,3 +44,7 @@ kaggleS6E12/oof/
 kaggleS6E12/submissions/
 kaggleS6E12/logs/
 kaggleS6E12/data/pairs_cache/
+kaggleS6E12/data/public/
+kaggleS6E12/data/knn_f0_*.npy
+kaggleS6E12/data/public_pool.npz
+kaggleS6E12/data/public_selection.npy

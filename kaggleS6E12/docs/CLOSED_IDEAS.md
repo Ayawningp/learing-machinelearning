@@ -123,6 +123,30 @@ ending 0.0003 *below* `glm_boost_*` (0.83691 / 0.83695). Rank corr 0.997 with `g
 The trees and the pair GLM seem to find the same pair interactions; a GLM start that leaves interactions for the
 trees (like `glm_te`) works better than one that already has them.
 
+## kNN features within train
+
+Tested 2026-12-05 (idea 3 from Chris Deotte's solutions: nested kNN target means as XGBoost inputs, s6e3).
+`knn_explore.py` + `knn_lib.py` (exact kNN with torch: chunked matmul + topk, about 2.7 ms per query against 560k
+rows on this CPU; faiss isn't installed). Fold 0: the held-out rows' k nearest training rows; feature = logit of
+the attrition share among the first k, plus the mean distance to the first 200.
+
+| distance space | dims | k=10 | k=30 | k=80 | k=200 | mean distance |
+|---|---|---|---|---|---|---|
+| raw numerics standardized + one-hot categoricals | 68 | 0.7654 | 0.8041 | 0.8185 | 0.8245 | 0.6004 |
+| percentile ranks + one-hot | 68 | 0.7684 | 0.8041 | 0.8178 | 0.8227 | 0.5166 |
+| per-column target-encoding logits, standardized | 27 | 0.7693 | 0.8065 | 0.8205 | 0.8260 | 0.5307 |
+| same, each column weighted by its single-column AUC | 27 | 0.7819 | 0.8135 | 0.8245 | **0.8290** | 0.5424 |
+
+The AUC still rises at k=200, so the neighbour share behaves like a smoothed sum of per-value rates; it doesn't find
+local structure. **On top of `glm_boost_xgb`** (fold 0, 5-fold CV logistic regression on its logit + the 5 kNN
+columns): 0.83711 alone → 0.83706 (raw space) / 0.83710 (weighted TE space). Nothing to add.
+
+*Not run:* the full version (out-of-fold kNN features for every training row, as tree inputs in the
+`glm_boost_xgb` recipe; about 2.2M queries, ~1.7 h). A tree could still use the kNN columns in interactions, but
+with no linear gain and a weaker signal than the encodings the trees already have, not worth the run. Reopen if:
+faiss is available (then the full run costs minutes) or a distance space captures something the per-value rates
+don't (e.g. learned embeddings from the token nets).
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the
