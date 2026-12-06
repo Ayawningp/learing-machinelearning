@@ -4,6 +4,10 @@ number for N members is stack_select.py's nested curve), fits on all OOF rows an
 fold-average test predictions.
 
 Usage: python stack_submit.py N   -> submissions/stack_sel<N>.csv, oof/stack_sel<N>.csv
+
+Refit variant (as in Stack.ipynb): for our members with a refit (submissions/<member>_refit.csv, trained on all
+training rows by Refit.ipynb), the same fitted stack is applied to the refit test predictions (standardized with the
+same OOF statistics), and that is rank-averaged with the fold-average stack -> submissions/stack_sel<N>_refit.csv.
 """
 import sys
 import numpy as np
@@ -52,3 +56,25 @@ print(f"rank corr with submissions/stack_refit.csv (LB 0.83867): "
 print("rank corr with each member's test prediction:")
 for j, s in enumerate(sel):
     print(f"  {pd.Series(pred).corr(pd.Series(Xt[:, j]), method='spearman'):.4f}  {s}")
+
+# refit variant
+refits = {}
+for j, s_ in enumerate(sel):
+    if s_.startswith('ours/') and (SUB_DIR / f"{s_[5:]}_refit.csv").exists():
+        m_ = s_[5:]
+        r = pd.read_csv(SUB_DIR / f"{m_}_refit.csv"); assert (r['id'].to_numpy() == test['id'].to_numpy()).all()
+        o = pd.read_csv(OOF_DIR / f"{m_}.csv")[TARGET].to_numpy()
+        lg = lambda a: np.log(np.clip(a, 1e-7, 1 - 1e-7) / (1 - np.clip(a, 1e-7, 1 - 1e-7)))
+        refits[j] = (lg(r[TARGET].to_numpy()) - lg(o).mean()) / lg(o).std()
+if refits:
+    Xr = Xt.copy()
+    for j, col in refits.items():
+        print(f"refit {sel[j]}: test rank corr refit vs fold avg "
+              f"{pd.Series(col).corr(pd.Series(Xt[:, j]), method='spearman'):.5f}, mean shift {col.mean() - Xt[:, j].mean():+.4f}")
+        Xr[:, j] = col
+    pred_r = m.decision_function(Xr)
+    blend = (rankdata(pred) + rankdata(pred_r)) / (2 * len(pred))
+    pd.DataFrame({'id': test['id'], TARGET: blend}).to_csv(SUB_DIR / f'stack_sel{N}_refit.csv', index=False)
+    print(f"rank corr refit stack vs fold-average stack: {pd.Series(pred_r).corr(pd.Series(pred), method='spearman'):.5f}")
+    print(f"rank corr refit blend vs stack_sel{N}.csv: {pd.Series(blend).corr(sub[TARGET], method='spearman'):.5f}")
+    print(f"wrote submissions/stack_sel{N}_refit.csv")

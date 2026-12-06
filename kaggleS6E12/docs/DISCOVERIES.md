@@ -320,6 +320,9 @@ one coefficient fitted on top of the current stack's logit; the best 5 get a ful
   `m018` 0.16, `m021` 0.15, `realmlp_short8ep` -0.14. The negative weight is a weak but different member being used
   as a correction.
 - Test rank corr with our LB-0.83867 submission (`stack_refit.csv`): 0.99938.
+- **Public LB 0.83880**, +0.00013 over the 19-member refit stack (0.83867). Our largest LB step since adding `gen_tf`.
+- Refit variant (`stack_sel8_refit.csv`): only `glm_boost_xgb` of the 8 has a refit (test rank corr refit vs fold
+  average 0.99941), so the rank-averaged submission barely moves (0.99999 vs `stack_sel8.csv`).
 
 **Less correlated isn't the same as useful.** Every pool member outside the 8 was tested on top of the stack (one
 coefficient on the stack's OOF logit, 5-fold CV; `logs/pool_vs_stack_sel8.csv`). The least correlated are areebbb's
