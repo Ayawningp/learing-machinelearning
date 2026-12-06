@@ -147,6 +147,32 @@ with no linear gain and a weaker signal than the encodings the trees already hav
 faiss is available (then the full run costs minutes) or a distance space captures something the per-value rates
 don't (e.g. learned embeddings from the token nets).
 
+## markbarney's "feather test" walk-ledger GLM
+
+Tested 2026-12-06. Notebook: markbarney, "Hens Count in Whole Numbers: The Feather Test" (Kaggle, version 2; no
+license stated, so run privately only: `ashtonpeng/s6e12-feather-test-oof-run`, CPU, about 2 h 20 min, with
+`S6E12_SAVE_DIR` set to keep its OOF). Same folds as ours (`StratifiedKFold(5, shuffle=True, random_state=42)`).
+
+The idea: the 11 one-decimal columns behave like whole-number steps ("decimals are mostly feathers": shuffling them
+costs 0.00043, deleting them 0.00031; single seed). His model is a logistic "ledger" on one-hot whole numbers + income
+bands, with a **random-walk prior** (neighbouring whole numbers' effects pulled together), 15 screened smooth **pair
+surfaces** and decimal-digit one-hots; then LightGBM / CatBoost started from its margin. Several settings were tuned
+on fold 0, so his fold gains are slightly optimistic. His AUCs reproduce exactly on our labels.
+
+| member (`oof/mb_*.csv`) | OOF AUC | rank corr w/ 8-stack | 8-stack (0.83761) + it |
+|---|---|---|---|
+| `mb_plain_ledger` (no walk prior, no pairs) | 0.83559 | | not tested |
+| `mb_walk_ledger` | **0.83672** | 0.9968 | 0.83761 (±0.00000; folds -0.00002..+0.00001) |
+| `mb_walk_ledger_lgb_head` | 0.83678 | 0.9971 | 0.83761 |
+| `mb_walk_ledger_cb_head` | 0.83678 | 0.9971 | 0.83761 |
+| `mb_tiny_trees` | 0.83610 | 0.9953 | 0.83761 |
+
+- **The strongest GLM we've seen** (`glm_step` 0.83621, `glm_pairs` 0.83612), but rank corr 0.996 with `glm_step` and
+  `glm_boost_xgb`: a better additive model of the same per-value signal. **Adds nothing to the stack**, like
+  `pairs_boost` and `glm_pairs` before it.
+- Reopen if: our own tree members need a stronger starting score (it's 0.0005 above `glm_te`), though `pairs_boost`
+  showed a stronger start leaves the trees less to add.
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the
