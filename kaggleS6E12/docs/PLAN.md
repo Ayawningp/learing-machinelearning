@@ -1,6 +1,6 @@
 # Plan
 
-*Last updated 2026-12-04.*
+*Last updated 2026-12-06.*
 
 ## Where we are
 
@@ -20,8 +20,10 @@
 **CV tracks the leaderboard.** The public score is +0.00139 above nested CV; megayak's gap is +0.00150. So the
 remaining 0.00015 public-LB gap to megayak matches the 0.00004 CV gap plus noise, and CV can be trusted for decisions.
 
-Every submission file lives in `submissions/<name>.csv`; the stack is `submissions/stack.csv` (and
-`stack_refit.csv` with refit test predictions, the one to submit).
+Every submission file lives in `submissions/<name>.csv`. **The current stack is built by scripts, not `Stack.ipynb`:**
+`public_pool.py` (our 19 members + public OOF banks → 139 candidates), `stack_select.py` (nested forward selection),
+`stack_submit.py 8` (`stack_sel8.csv` and `stack_sel8_refit.csv`, the one to submit). `Stack.ipynb` still builds the
+19-member stack of our own members.
 The 14-member stack gained only +0.00003 on the public board against +0.0002 in CV; that is public-subset
 noise, not a leak (see the leaderboard log). Keep trusting CV: the private board is the other ~80% of test.
 
@@ -29,6 +31,23 @@ noise, not a leak (see the leaderboard log). Keep trusting CV: the private board
 
 Since the members are already 0.99+ correlated, the stack now gains most from members that rank rows *differently*,
 not from making existing members slightly stronger.
+
+**Now (2026-12-06): fixed-order generative transformer** (`gen_fixed.py`). The nested selection kept
+dimitriostsiakoulias' fixed-order causal transformers (`m018`/`m019`/`m021`) in every fold: they rank rows
+differently from the random-order `gen_tf` (rank corr 0.992-0.994 with the stack). So we build our own.
+- Script: jinusun's CC0 `gen_member.py` with the field order fixed per run (`ORDER=csv` / `rev` / `driver` /
+  `random`), one exact scoring pass, last epoch kept (no epoch selection on held-out rows), our folds (rebuilt with
+  `StratifiedKFold(5, shuffle=True, random_state=42)` on Kaggle, checked identical to `data/folds.csv`).
+- **CPU is out:** about 7.5 s per step, 68 min per epoch on this machine, so 57+ h for one 10-epoch run.
+- **Running on Kaggle GPU** (private script kernels on ashtonpeng's account, GPU on, internet off, competition data
+  attached; committed runs, so they continue offline, 12 h limit per run):
+  - `ashtonpeng/s6e12-gen-fixed-rev`: `ORDER=rev`, D=192, 4 layers, 10 epochs. Pushed 2026-12-05, running.
+  - `ashtonpeng/s6e12-gen-fixed-bench`: 50-step benchmark (confirms CUDA, ms/step) before pushing `csv` and
+    `driver` (staged, not pushed).
+- **When done:** `kaggle kernels output ashtonpeng/s6e12-gen-fixed-<order> -p <dir>`, copy the fold `.npz` files
+  into `data/gen_fixed/`, run `python gen_fixed.py` with the same `ORDER` locally (all folds cached → writes
+  `oof/` and `submissions/`). Then add `gen_<order>_*` to `OURS` in `public_pool.py`, rebuild the pool, and test it
+  on top of the 8-member stack (keep only if it helps; it may replace a dimitriostsiakoulias member).
 
 1. ~~Submit the stack and record the score~~ Done: 0.83851 (see the leaderboard log).
 2. ~~Set up the Kaggle API~~ Done 2026-12-03: logged in (`~/.kaggle/credentials.json`), `kaggle` 2.2.5 in `venv`
@@ -84,7 +103,8 @@ stacks with an L2 logistic regression on logits, like ours, and his stacks beat 
      `glm_pairs`' logit. OOF 0.83664 / 0.83663, below `glm_boost_*` (0.83691 / 0.83695); rank corr 0.997 with
      `glm_boost_lgb`. Stack -0.00002 / -0.00001. Closed, see CLOSED_IDEAS.md.
 5. **GPT-2 target-first classifier:** the strongest single model in s6e9 and s6e10. Same idea as `gen_tf` (which
-   already earns the biggest stack weight), but needs a GPU: Kaggle notebook only.
+   already earns the biggest stack weight), but needs a GPU: Kaggle notebook only. The fixed-order transformer
+   (above) comes first.
 6. **TabPFN fitted on the 5,000 original rows**, its prediction fed to XGBoost (s6e3, 0.91651). Unlikely now: in
    step 7, every model fitted on the original rows (logistic regression 0.816, kNN 0.807) added nothing to the stack.
    GPU-only anyway.
@@ -95,7 +115,8 @@ Lower priority: many-seed bagging of the best booster (s6e9 combo_xgb, 32 seeds:
 LightGBM DART / GOSS variants; distilling a booster into an MLP.
 
 After adding any member: save `oof/<name>.csv` and `submissions/<name>.csv` on the shared folds, add the name to
-`MEMBERS` in `Stack.ipynb`, rerun it (about 2.5 minutes).
+`OURS` in `public_pool.py`, rebuild the pool, and test it on top of the current 8 (see DISCOVERIES.md, "Public OOF
+banks"). Rerun the full nested selection (`stack_select.py`, 4 h 40 min) only if the member set may change a lot.
 
 ## Leaderboard log
 
@@ -105,3 +126,5 @@ After adding any member: save `oof/<name>.csv` and `submissions/<name>.csv` on t
 | 2026-12-03 | `submissions/stack.csv` (14 members, + `gen_tf_e10` / `gen_tf_e20`) | 0.83732 | 0.83854 | +0.00003 on LB vs +0.0002 in CV. Resampling 60k-row public-sized subsets of OOF: expected gain +0.00019 ± 0.00009, so +0.00003 is a ~6% tail draw. Not leakage: on OOF rows never used for gen_tf's epoch selection the gain is +0.00021 |
 | 2026-12-04 | `submissions/stack_refit.csv` (18 members + refit test predictions, rank-averaged with the fold-average stack) | 0.83736 | **0.83862** | +0.00008 over the 14-member stack; LB - CV = +0.00126. Combines 4 new members and the refit, so the two effects can't be separated without also submitting `stack.csv`. megayak: 0.83866 |
 | 2026-12-04 | `submissions/stack_refit.csv` (19 members, + `glm_pairs`; refit) | 0.83738 | **0.83867** | +0.00005 over the 18-member refit stack (inside public noise); passes megayak's 0.83866 |
+| 2026-12-05 | `submissions/stack_sel8.csv` (8 members by nested selection from ours + public OOF banks, `C=0.1`) | 0.83753 | **0.83880** | +0.00013 over the 19-member refit stack; LB - CV = +0.00127 |
+| 2026-12-05 | `submissions/stack_sel8_refit.csv` (same + `glm_boost_xgb` refit, rank-averaged) | 0.83753 | **0.83882** | +0.00002, inside public noise (rank corr 0.99999 with `stack_sel8.csv`) |

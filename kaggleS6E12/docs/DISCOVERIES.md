@@ -337,5 +337,7 @@ stack needs comes from the fixed-order transformers, at 0.992-0.994.
   target-encoded LightGBM at learning rate 0.03 ~15 min.
 - XGBoost's default learning rate (0.3) makes early stopping cut it off at 30-40 trees, which is most of why its
   baseline lagged.
+- The generative transformer (D=192, 4 layers, batch 1,024) is GPU-only: about 7.5 s per training step on this
+  CPU, 68 min per epoch. Exact kNN with torch (chunked matmul + topk) is about 2.7 ms per query against 560k rows.
 - pandas 3 reads text columns with a string dtype, not `object`: select columns with `select_dtypes('number')`.
 - When shuffling a `category` column (permutation importance), keep the dtype, or LightGBM refuses to predict.
