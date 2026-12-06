@@ -105,6 +105,24 @@ Weaker than our token net (`nn_tok_e1` 0.8363) and no new ranking. The OOF/predi
 `submissions/`, not in `MEMBERS`. TabM (same package) is *not tested*; expect the same. Reopen if: a GPU allows
 many seeds and the tuned (HPO) RealMLP.
 
+## Trees started from the pair GLM (`pairs_boost_lgb`, `pairs_boost_xgb`)
+
+`Pairs_Boost.ipynb`, tested 2026-12-05. The `glm_boost_*` recipe (same tree inputs and LightGBM / XGBoost settings)
+started from `glm_pairs`' logit (OOF 0.83612) instead of `glm_te`'s (0.83546). Stage 1 caches the pair GLM per fold
+(300 L-BFGS iterations, 7-9 min per fold); stage 2 (trees) takes 18 min.
+
+| member | OOF AUC | folds | trees per fold | stack change (base 0.83738) |
+|---|---|---|---|---|
+| `pairs_boost_lgb` | 0.83664 | 0.83683 / 0.83694 / 0.83565 / 0.83740 / 0.83642 | 1,616-3,120 | -0.00002 |
+| `pairs_boost_xgb` | 0.83663 | 0.83687 / 0.83698 / 0.83563 / 0.83729 / 0.83643 | 429-1,500 | -0.00001 |
+| both | | | | -0.00002 |
+
+A stronger start leaves the trees less to add: +0.0005 over `glm_pairs` vs +0.0015 for `glm_boost_*` over `glm_te`,
+ending 0.0003 *below* `glm_boost_*` (0.83691 / 0.83695). Rank corr 0.997 with `glm_boost_lgb` and 0.998 with
+`glm_pairs`, so nothing new for the stack. The OOF/predictions stay in `oof/` and `submissions/`, not in `MEMBERS`.
+The trees and the pair GLM seem to find the same pair interactions; a GLM start that leaves interactions for the
+trees (like `glm_te`) works better than one that already has them.
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the

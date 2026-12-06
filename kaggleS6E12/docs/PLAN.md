@@ -10,7 +10,7 @@
 | Best single models: `glm_boost_xgb` / `gen_tf_e20` | 0.83695 / 0.83694 |
 | Submitted stack (12 members, `submissions/stack_12m.csv`) | 0.83712 (nested CV), **0.83851 public LB** |
 | Submitted stack (14 members incl. `gen_tf_*`, `submissions/stack_14m.csv`) | 0.83732 (nested CV), **0.83854 public LB** |
-| 18-member stack ( + `glm_step`, `step_boost`, `step_boost_xgb`, `cb_tok`; z-logit, `C=1.0`) | **0.83736** (nested CV), not submitted |
+| 18-member stack (+ `glm_step`, `step_boost`, `step_boost_xgb`, `cb_tok`; z-logit, `C=1.0`) | **0.83736** (nested CV), not submitted |
 | Same stack + refit test predictions (`submissions/stack_refit_18m.csv`) | 0.83736 (test-only change), **0.83862 public LB** |
 | **Current stack** (19 members, + `glm_pairs`; refit, `submissions/stack_refit.csv`) | **0.83738** (nested CV), **0.83867 public LB** |
 | Reference: megayak's public stack, same folds | 0.83716 (public LB 0.83866) |
@@ -77,7 +77,10 @@ stacks with an L2 logistic regression on logits, like ours, and his stacks beat 
    is tested and closed (step 7); kNN within train is still open.
 4. ~~Logistic regression on all 351 pair encodings~~ Tested 2026-12-04 (`GLM_Pairs.ipynb`): `glm_pairs` 0.83612,
    a strong GLM; stack +0.00001 CV, public LB 0.83862 → **0.83867**. z² and z³ didn't help with pairs. See
-   DISCOVERIES.md. Next: trees started from its logit (`pairs_boost`).
+   DISCOVERIES.md.
+   - ~~`pairs_boost_lgb` / `pairs_boost_xgb`~~ Tested 2026-12-05 (`Pairs_Boost.ipynb`): trees started from
+     `glm_pairs`' logit. OOF 0.83664 / 0.83663, below `glm_boost_*` (0.83691 / 0.83695); rank corr 0.997 with
+     `glm_boost_lgb`. Stack -0.00002 / -0.00001. Closed, see CLOSED_IDEAS.md.
 5. **GPT-2 target-first classifier:** the strongest single model in s6e9 and s6e10. Same idea as `gen_tf` (which
    already earns the biggest stack weight), but needs a GPU: Kaggle notebook only.
 6. **TabPFN fitted on the 5,000 original rows**, its prediction fed to XGBoost (s6e3, 0.91651). Unlikely now: in

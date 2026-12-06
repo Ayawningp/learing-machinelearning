@@ -202,7 +202,7 @@ standardized columns; L2 logistic regression with torch L-BFGS (chunked, since s
   (zstack weight 0.19): **public LB 0.83867**, +0.00005 over the 18-member refit stack (0.83862), also inside
   public noise (±0.0001). Kept since it costs nothing to keep. Not refitted (the stack uses its fold average).
 
-Next: trees started from its logit (`pairs_boost`), like `glm_boost_*` from `glm_te` (+0.0015 over the GLM).
+Trees started from its logit (`pairs_boost_*`) don't help: see CLOSED_IDEAS.md.
 
 ## Refitting on all training rows
 
