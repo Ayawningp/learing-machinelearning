@@ -342,6 +342,7 @@ dimitriostsiakoulias' fixed-order members (`m018`/`m019`/`m021`) in every fold.
 |---|---|---|---|---|---|---|
 | `gen_rev_d192l4_e10_s0` | reversed csv | 0.83595 | 0.9939 | 0.9863 / 0.9856 / 0.9882 | +0.00000 | -0.00004 |
 | `gen_csv_d192l4_e10_s0` | csv | 0.83503 | 0.9914 | 0.9840 / 0.9848 / 0.9854 | +0.00000 | -0.00005 |
+| `gen_rev_d256l6_e10_s0` | reversed, **D=256, 6 layers, 8 heads** | 0.83496 | 0.9906 | 0.9833 / 0.9821 / 0.9850 | +0.00001 | -0.00004 |
 | both | | | | | +0.00000 | -0.00011 (replacing all three r1b) |
 
 (Folds for the 9-member stacks move by -0.00002 to +0.00003, i.e. noise.)
@@ -349,9 +350,11 @@ dimitriostsiakoulias' fixed-order members (`m018`/`m019`/`m021`) in every fold.
 - **Stronger alone than the public fixed-order members** (`m018` 0.83582, `m019` 0.83533, `m021` 0.83527), and they
   rank rows differently from them (0.984-0.988), **but add nothing to a stack that already has them**, and can't
   replace them.
-- So the fixed order alone isn't what makes the r1b members useful. They differ from ours in size (D=256, 6 layers vs
-  D=192, 4 layers) and tokens (39-40 bijective tokens, income split into 3 digits). Testing size next
-  (`gen-fixed-rev-big`).
+- **Neither the fixed order nor the size is what makes the r1b members useful.** The D=256 / 6-layer model (their
+  size; 2 h on the GPU, about 122 s per epoch) is *weaker* alone (0.83496; its loss was still falling at epoch 10, so
+  likely undertrained) and adds nothing either. What's left is their tokenization (39-40 bijective tokens, income
+  split into 3 digits) and training details we can't see. Not pursued: three of our runs couldn't match or replace
+  three public members that are already in the stack.
 
 ## Practical notes
 
