@@ -45,7 +45,7 @@ differently from the random-order `gen_tf` (rank corr 0.992-0.994 with the stack
     (about 70 s per epoch). **Neither helps the 8-member stack** (+0.00000 each; replacing the public r1b members
     costs 0.00004-0.00012). See DISCOVERIES.md.
   - Rare public families and TabPFN tested 2026-12-06: nothing beyond the 8 helps (CLOSED_IDEAS.md).
-  - Running (started about 19:40 on 2026-12-06 after 8+ h queued): `ashtonpeng/s6e12-gen-fixed-rev-big`: `ORDER=rev`, D=256, 6 layers, 8 heads (dimitriostsiakoulias'
+  - Running (started on 2026-12-06 evening after 8+ h queued): `ashtonpeng/s6e12-gen-fixed-rev-big`: `ORDER=rev`, D=256, 6 layers, 8 heads (dimitriostsiakoulias'
     size), 10 epochs, about 3 h. Tests whether size, not order, is what the r1b members have that ours don't.
   - On hold: `ORDER=driver` (staged; a third order of the D=192 model is unlikely to help).
   - `stack_try.py NEW...` tests new members against the 8-member stack (add / replace `m019` / replace all r1b).
