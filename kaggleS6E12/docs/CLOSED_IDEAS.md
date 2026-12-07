@@ -196,6 +196,25 @@ is 0.8318-0.8354 alone (sadamtorres, raw and token inputs, 200k and full context
 adds nothing to the stack. Kumo is a hosted commercial service (sends the data out); not tried. Reopen if: a
 foundation model is fed our target encodings as inputs, purely as a diversity member.
 
+## Public OOF banks published 2026-12-04 to 12-07
+
+Checked 2026-12-07 (`kaggle datasets list -s s6e12 --sort-by updated`). 11 new datasets downloaded to `data/public/`;
+table layouts converted by `public_convert.py` (folds checked against ours wherever a fold column ships: all identical):
+georgymamarin (55 members incl. his "lab"), dariushafshar's super-bank (191 re-hosted members from 24 banks, incl.
+abulrob and shahriarahmedseam, whom we didn't have), zhurunda (7), aphoristicartist (7), sanikamal (6 per-model
+logits), monya1 HPVTE v4 (7), sametsssx (8), dhananjayk2609 (5), noir1112 (2), sirrajnish (2). Left out: najiama
+(all blends), blend columns (sanikamal `oof_prob`, sirrajnish `oof_blend`), georgymamarin's shuffled-label controls,
+dariushafshar's `other_folds/` and `stack/`, monya1's `ref_*` submissions, superduperspacezebra's k34 (10-fold).
+
+Pool: 341 members after removing near-duplicates, 188 of them new. Screened on top of the 8-member stack (one
+coefficient, CV; `logs/new_sources2_vs_stack_sel8.csv`): **none adds anything** (best -0.08e-5, the cost of one fitted
+weight). The least correlated (abulrob's MLPs, zhurunda's ResNet-MLP, rank corr 0.977-0.980) are weak (0.831-0.833);
+the strongest new ones (glm-boost variants, georgymamarin's `gen_tf_d256_e20`, 0.8369) are 0.997 correlated with the
+stack. Not tested yet: fatihcihantaskin's any-order generative transformer (notebook output `aoarm_*.npy`).
+
+Notebooks checked: evgendvorkin's "5M OOF 0.837117" is a 5-model blend (best single 0.83680), no predictions
+published. Top public LB on 2026-12-07: 0.83897 (blends of public submissions).
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the

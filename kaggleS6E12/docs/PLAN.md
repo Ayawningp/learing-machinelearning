@@ -1,6 +1,6 @@
 # Plan
 
-*Last updated 2026-12-06.*
+*Last updated 2026-12-07.*
 
 ## Where we are
 
@@ -21,9 +21,15 @@
 remaining 0.00015 public-LB gap to megayak matches the 0.00004 CV gap plus noise, and CV can be trusted for decisions.
 
 Every submission file lives in `submissions/<name>.csv`. **The current stack is built by scripts, not `Stack.ipynb`:**
-`public_pool.py` (our 19 members + public OOF banks → 139 candidates), `stack_select.py` (nested forward selection),
-`stack_submit.py 8` (`stack_sel8.csv` and `stack_sel8_refit.csv`, the one to submit). `Stack.ipynb` still builds the
-19-member stack of our own members.
+`public_pool.py` (our 19 members + public OOF banks; `public_convert.py` first turns csv/parquet/folder banks into its
+layout), `stack_select.py` (nested forward selection), `stack_submit.py 8` (`stack_sel8.csv` and
+`stack_sel8_refit.csv`, the one to submit), `stack_try.py NEW...` (test new members against the 8). `Stack.ipynb`
+still builds the 19-member stack of our own members.
+- The 8 were selected from a 139-member pool (2026-12-05). The pool now holds 341 members from 21 sources
+  (2026-12-07); nothing added since beats the 8 (screened one by one), so the selection wasn't rerun (it would take
+  about 12 h at this size).
+- **Status 2026-12-07: the stack looks saturated.** Since the 8 were chosen, more than 270 public members and seven of
+  our own attempts added at most +0.00001. Top public LB is 0.83897 (blends of public submissions); ours 0.83882.
 The 14-member stack gained only +0.00003 on the public board against +0.0002 in CV; that is public-subset
 noise, not a leak (see the leaderboard log). Keep trusting CV: the private board is the other ~80% of test.
 
@@ -45,6 +51,9 @@ differently from the random-order `gen_tf` (rank corr 0.992-0.994 with the stack
     (about 70 s per epoch). **Neither helps the 8-member stack** (+0.00000 each; replacing the public r1b members
     costs 0.00004-0.00012). See DISCOVERIES.md.
   - Rare public families and TabPFN tested 2026-12-06: nothing beyond the 8 helps (CLOSED_IDEAS.md).
+  - 11 more public OOF banks (2026-12-04 to 12-07, 188 new members) tested 2026-12-07: nothing helps
+    (CLOSED_IDEAS.md). **Still open:** fatihcihantaskin's any-order generative transformer (notebook output
+    `aoarm_*.npy`; the first download came back empty).
   - Done 2026-12-06: `gen_rev_d256l6_e10_s0` (D=256, 6 layers, 8 heads; 2 h on the GPU after 8+ h queued): 0.83496,
     +0.00001 on the stack, can't replace `m019`. **Closed:** size isn't the difference either.
   - Dropped: `ORDER=driver` (a third order of the same model; the other two added nothing).
