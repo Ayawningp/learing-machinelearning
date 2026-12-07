@@ -173,6 +173,29 @@ on fold 0, so his fold gains are slightly optimistic. His AUCs reproduce exactly
 - Reopen if: our own tree members need a stronger starting score (it's 0.0005 above `glm_te`), though `pairs_boost`
   showed a stronger start leaves the trees less to add.
 
+## Rare model families in the public blends; tabular foundation models
+
+Tested 2026-12-06. **Which families are rare and used:** lucifer19's public blend (`members_v5_fixed_order.csv`,
+241 members, 18 authors; `logs/lucifer_v5_families.csv`), by blend weight per member: fixed-order generative
+transformer (3 members, 1 author, 0.161), hierarchical PVTE trees (41 members, all superduperspacezebra, 2.55 total
+weight but its 10-fold members), discriminative token transformer "tokformer" (sadamtorres, -0.10), TabPFN (8, all
+sadamtorres, 0.023). **In our pool, only the generative families can't be replaced** (nested AUC of the 139-member
+stack, `C=0.01`, with a whole family removed; `logs/pool_families.csv`): fixed-order -0.00009 (3 members), random-order
+generative -0.00006, GLM-boosted trees -0.00002, every other family -0.00001 to 0.
+
+**Two more public sources** (same folds: asteriospanoras' fold file matches, sadamtorres' recorded fold AUCs reproduce
+exactly): `sadamtorres/s6e12-attrition-v2-artifacts` (license "unknown") and `asteriospanoras/s6e12-starter-assets`
+("other"); private use in our stack only. 85 members after removing duplicates. Screened on top of the 8-member stack
+(one coefficient, CV; `logs/new_sources_vs_stack_sel8.csv`): **none adds anything** (best -0.13e-5). Full nested
+refits of the rare ones: masayakawamata `gpt2_small` (0.8348 alone), sadamtorres `tabpfn_tok_full_x5` (0.8354),
+`generative_perm_x4c` (0.8366), `tokformer_tuned` (0.8357): 0.83761 → 0.83761-0.83762 each, and with all four.
+
+**Tabular foundation models (TabPFN, Kumo):** the S6E11 7th-place trick (all positives + 1/10 of negatives as
+context, 10 subsets averaged) fixes a 1.67% positive rate; ours is 17.8%, so it would only discard data. TabPFN here
+is 0.8318-0.8354 alone (sadamtorres, raw and token inputs, 200k and full context, bagged x5), below our GBDTs, and
+adds nothing to the stack. Kumo is a hosted commercial service (sends the data out); not tried. Reopen if: a
+foundation model is fed our target encodings as inputs, purely as a diversity member.
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the
