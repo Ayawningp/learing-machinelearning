@@ -53,7 +53,8 @@ differently from the random-order `gen_tf` (rank corr 0.992-0.994 with the stack
   - Rare public families and TabPFN tested 2026-12-06: nothing beyond the 8 helps (CLOSED_IDEAS.md).
   - 11 more public OOF banks (2026-12-04 to 12-07, 188 new members) tested 2026-12-07: nothing helps
     (CLOSED_IDEAS.md). **Still open:** fatihcihantaskin's any-order generative transformer (notebook output
-    `aoarm_*.npy`; the first download came back empty).
+    `aoarm_*.npy`): its listed output files are about 0.9 KB each and `kaggle kernels output` returns nothing (tried
+    twice), so it can't be tested unless the author publishes the predictions properly.
   - Done 2026-12-06: `gen_rev_d256l6_e10_s0` (D=256, 6 layers, 8 heads; 2 h on the GPU after 8+ h queued): 0.83496,
     +0.00001 on the stack, can't replace `m019`. **Closed:** size isn't the difference either.
   - Dropped: `ORDER=driver` (a third order of the same model; the other two added nothing).
