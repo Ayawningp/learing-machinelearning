@@ -1,0 +1,8 @@
+
+# explab: large or private files
+data/
+experiments/*/oof.csv
+experiments/*/test.csv
+experiments/*/submission.csv
+kaggle.json
+__pycache__/

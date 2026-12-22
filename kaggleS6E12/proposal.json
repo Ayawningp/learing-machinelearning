@@ -1,0 +1,9 @@
+{
+  "title": "Baseline: default LightGBM on raw features",
+  "mode": "model",
+  "change": "LightGBM with default settings on the raw columns; tree count chosen by early stopping on a 10% inner split of the training folds",
+  "hypothesis": "Reproduces the project's first baseline (OOF AUC 0.83485 in Baseline_LGBM.ipynb), confirming the loop scores on the same folds as the earlier work so its history in docs/ stays comparable",
+  "evidence": {"type": "baseline", "detail": "Baseline_LGBM.ipynb scored 0.83485 OOF AUC on data/folds.csv, but stopped early on the validation fold itself; the runner's fit never sees validation rows, so this version stops on an inner split instead"},
+  "expected_gain": 0,
+  "kill_below": 0
+}

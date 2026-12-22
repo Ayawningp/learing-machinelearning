@@ -1,0 +1,22 @@
+{
+  "status": "done",
+  "proposed_at": "2026-12-21T22:04:40",
+  "approved_at": "2026-12-21T22:13:00",
+  "approval_note": "yes, approve and run E001",
+  "proposal_hash": "5c0e9fa22d57ca6c7e10bf5aad1352357cbf41079052876427005669ba267a7b",
+  "error": null,
+  "seconds": 19.2,
+  "run_at": "2026-12-21T22:13:26",
+  "code_hash": "342eb200dc47e321b6b6515ec883264724d793c7e33708106506899d74336bf3",
+  "attempts": 1,
+  "score": 0.8345989255281577,
+  "fold_scores": {
+    "0": 0.8344449716362503,
+    "1": 0.8349847681153683,
+    "2": 0.8337557107826077,
+    "3": 0.8351965654781103,
+    "4": 0.8346536747393698
+  },
+  "verdict": "baseline",
+  "lesson": "Default LightGBM scores 0.83460 OOF AUC in the loop, 0.00025 under the notebook's 0.83485, as expected once early stopping no longer peeks at the scoring fold; the loop's folds and scoring match the earlier work, so docs/ history stays comparable."
+}
