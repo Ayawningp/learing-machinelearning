@@ -1,9 +1,9 @@
 {
-  "title": "Baseline: default LightGBM on raw features",
+  "title": "GLM-boosted XGBoost (port of glm_boost_xgb)",
   "mode": "model",
-  "change": "LightGBM with default settings on the raw columns; tree count chosen by early stopping on a 10% inner split of the training folds",
-  "hypothesis": "Reproduces the project's first baseline (OOF AUC 0.83485 in Baseline_LGBM.ipynb), confirming the loop scores on the same folds as the earlier work so its history in docs/ stays comparable",
-  "evidence": {"type": "baseline", "detail": "Baseline_LGBM.ipynb scored 0.83485 OOF AUC on data/folds.csv, but stopped early on the validation fold itself; the runner's fit never sees validation rows, so this version stops on an inner split instead"},
-  "expected_gain": 0,
-  "kill_below": 0
+  "change": "per-value target encodings (exact values, decimal digits, integer parts, income chunks, 10 pair keys) feed a logistic regression; depth-3 XGBoost starts from its logit (base_margin) on raw + digits + encodings + key counts; all keys, encodings and counts learned from training rows only, early stopping on a 10% inner holdout",
+  "hypothesis": "The target is nearly additive in per-value effects (each exact value and decimal digit has its own attrition rate), which default trees on raw columns spend most of their capacity re-learning; a GLM on per-value encodings captures that and shallow trees add only the interactions, as glm_boost_xgb did at 0.83695 in GLM_Boosted_Trees.ipynb",
+  "evidence": {"type": "user_idea", "detail": "User asked to rebuild glm_boost_xgb, the best single model so far (0.83695 OOF AUC on these folds, reproducing megayak's 0.83694 in 'S6E12 | Per-Value TE + GLM-Boosted Shallow Trees'). errors E001 shows no raw segment with |z| over 3.5, consistent with the missing signal being per exact value rather than in coarse segments. Differences from the notebook, forced by the runner: keys, pair deciles and counts built from training rows only (the notebook used train+test), and early stopping on an inner holdout instead of the scoring fold"},
+  "expected_gain": 0.002,
+  "kill_below": 0.001
 }
