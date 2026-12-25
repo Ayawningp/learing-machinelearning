@@ -233,6 +233,25 @@ Tested 2026-12-24. **Its CV gain does not carry over to the leaderboard; leave i
 - **Lesson:** a CV gain carried by many weak look-alike members with cancelling weights is a warning sign, even at
   5/5 folds. Check any such source on its own before trusting it.
 
+## Our own four-order transformer (`gen_multi.py`)
+
+Tested 2026-12-24. One generative transformer (192 wide, 4 layers, 20 epochs, last epoch kept, 1 seed) trained on four
+fixed column orders, with every column's score kept. **Strong alone, adds nothing to the wide stack.**
+
+| member | OOF AUC |
+|---|---|
+| single orders: csv / csv reversed / strongest columns first / strongest last | 0.83503 / 0.83616 / 0.83616 / 0.83575 |
+| `gen4_d192l4_e20_s0` (mean of the 4 orders) | 0.83683 |
+| `gen4_d192l4_e20_s0_field` (logistic regression on the 39 token scores + 4 order scores) | **0.83713** |
+
+- **Best single model we have trained** (`glm_boost_xgb` is 0.83695). Weighting the token scores gains +0.00024 to
+  +0.00038 on all 5 folds, as sametsssx reported for the same kind of model (discussion 767071).
+- **Stack:** both members added to the 445 change CV by -0.0e-5 / +0.0e-5 / -0.1e-5 on the three splits (3 / 2 / 1 folds
+  up). The rule needs +3e-5. The pool already holds this model type, e.g. next2060's `gentf_fixed_bag4` (0.83735).
+- `stack_wide_v3.csv` is that 447-member stack; there is no reason to submit it.
+- Reopen if: we need a strong stack without public predictions. More seeds or a larger network of this type are not
+  worth the GPU time for the wide stack.
+
 ## Inferring hidden labels from public scores
 
 *Ruled out, not tested by us* (discussion threads read 2026-12-24). The 0.84+ public scores (top 0.84610) come from

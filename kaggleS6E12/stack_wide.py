@@ -18,7 +18,8 @@ and reused as the Newton matrix for all fits; only the gradient is recomputed, e
 true optimum.
 
 With --pool public_pool_v2.npz (from pool_add.py: old members first, then new ones) the comparison is instead the old
-wide stack against old + new, with the same rule, and the output is stack_wide_v2.csv.
+wide stack against old + new, with the same rule, and the output is named after the pool (stack_wide_v2.csv).
+pool_ours.py builds later pools (v3, ...) that add our own new members in the same way.
 
 Runs on the GPU when there is one, else on the CPU; float64 either way.
 
@@ -174,7 +175,7 @@ def main():
     assert len(tr_id) == len(Z) and set(np.unique(f42)) == set(range(5))
 
     n_old = int(d['n_old']) if 'n_old' in d.files else None
-    ref, out = ('sel8', 'stack_wide') if n_old is None else ('old', 'stack_wide_v2')
+    ref, out = ('sel8', 'stack_wide') if n_old is None else ('old', a.pool.replace('public_pool', 'stack_wide').removesuffix('.npz'))
     Zg = on_dev(Z)
     left_out = [n for n in names if NOT_5FOLD.search(n)]
     dropped = [n for n in names if a.drop and re.search(a.drop, n)]

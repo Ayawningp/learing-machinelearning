@@ -26,8 +26,9 @@
 `stack_wide.py --pool public_pool_v2.npz --drop amanatar` (about 3 min on the GPU). Why amanatar is left out:
 CLOSED_IDEAS.md. The venv has CUDA PyTorch since 2026-12-24 (RTX 5060 Laptop, 8 GB).
 
-**Next (2026-12-24):** our own fixed-order transformer, one network trained on four column orders, on the local GPU.
-Expect little: our single-order versions added nothing to the 8-member stack.
+**Done 2026-12-24:** our own four-order transformer (`gen_multi.py`, 69 min on the local GPU). Our best single model
+(0.83713), but it adds nothing to the 445-member stack, so `stack_wide_v2.csv` stays the one to use. See CLOSED_IDEAS.md.
+To test any new member of ours: `pool_ours.py v3 NAME...`, then `stack_wide.py --pool public_pool_v3.npz`.
 
 *The rest of this section is the state on 2026-12-07.*
 
