@@ -37,6 +37,10 @@ misses (`feature_probe.py`: nothing usable). Both in CLOSED_IDEAS.md.
 **Done 2026-12-25:** a custom transformer (`gen_custom.py`: numeric-aware inputs, a direct Yes/No loss, and both), fold 0
 only. The Yes/No loss helps the model alone; no variant helps the stack (CLOSED_IDEAS.md). **No model experiment is open.**
 
+**Done 2026-12-25:** all 351 pair effects fitted together (`pair_probe.py`): +1.1e-5, fails (CLOSED_IDEAS.md). **The search is
+finished;** what is left is selecting the two final submissions. The 9-member stack is public as a Kaggle notebook
+(`kaggle_notebooks/stack9/`, kaggle.com/code/ashtonpeng/s6e12-9-model-stack).
+
 *The rest of this section is the state on 2026-12-07.*
 
 **CV tracks the leaderboard.** The public score is +0.00139 above nested CV; megayak's gap is +0.00150. So the

@@ -316,6 +316,28 @@ Tested 2026-12-24. Shallow trees started from `stack_wide_v2`'s out-of-fold logi
 - **Weighting GPT-2's columns** (vedant26s' per-column scores; training rows only): +0.2e-5 alone, about +0.5e-5 in the
   stack. Not worth it. Removing `gpt2_llr` from the 445 costs 4.5e-5, 0/5 folds up on all splits.
 
+## All 351 pair effects fitted together (`pair_probe.py`)
+
+Tested 2026-12-25, following the 202-against-106 hint above. One ridge-shrunk effect per pair cell, all pairs jointly, fitted
+to what `stack_wide_v2` gets wrong, trained and scored inside each fold (112k training rows). Compared with labels simulated
+from the stack's own probabilities. Best of 10 settings, e-5 AUC:
+
+| labels | gain |
+|---|---|
+| **real** | **+1.1** (3/5 folds up) |
+| simulated, no pair effects (6 runs) | -0.3 to +0.1 |
+| simulated, effects worth 3 if known exactly (3 runs) | -0.4 to +0.5 |
+| simulated, effects worth 10 (3 runs) | -0.1 to +1.1 |
+| simulated, effects worth 30 (3 runs) | +0.1 to +1.2 |
+
+- **Fails the rule** (+3e-5, 4/5 folds).
+- **A faint hint remains:** the real labels beat all six no-effect runs at every setting. That could be real pair effects, or
+  the stack's probabilities being slightly off, which the simulations assume away.
+- **Upside if it is real:** with 560k training rows the simulations gain about 0 / +0.5 to +3 / +7 for effects worth 3 / 10 /
+  30. CV can't check this on the real labels: training on other folds is biased (see `feature_probe.py`), and the public
+  board is too noisy for gains this small. So it is not used in any submission.
+- Reopen if: we have a stack whose base models we can retrain inside each fold, which would make the 560k-row test honest.
+
 ## Inferring hidden labels from public scores
 
 *Ruled out, not tested by us* (discussion threads read 2026-12-24). The 0.84+ public scores (top 0.84610) come from
