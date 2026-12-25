@@ -331,6 +331,25 @@ and goodpjw2008's `toktf_v1`/`v2` (0.988). **None of the 131 adds anything** (be
 weight). The members that disagree with the stack mostly disagree where they're wrong; the different signal the
 stack needs comes from the fixed-order transformers, at 0.992-0.994.
 
+### Wide stack: every member beats picking 8 (2026-12-24)
+
+`stack_wide.py`: L2 logistic regression on all members' standardized logits, `C` chosen inside each outer fold.
+Rule fixed beforehand: at least +3e-5 and 4/5 folds up on each of three stacker splits (seeds 42 / 43 / 44).
+
+| comparison | gain on the 3 splits | folds up | verdict |
+|---|---|---|---|
+| 341 members vs the 8 picked | +8.6e-5 / +9.8e-5 / +8.7e-5 | 4 / 5 / 4 | pass |
+| 445 members vs 341 | +6.5e-5 / +5.1e-5 / +5.6e-5 | 5 / 5 / 5 | pass |
+
+- **Screening members one by one against the 8 misled us:** each new member added about nothing alone (CLOSED_IDEAS.md),
+  but all of them together, strongly regularized, do help. Judge a new batch with the whole wide stack.
+- Not an effect of near-copies: keeping one of each group correlated above 0.999 (293 and 384 members) also passes.
+- **Who carries it:** removing dimitriostsiakoulias' 8 members costs 7.2e-5; no other author's removal costs more than
+  1.6e-5. Our own 17 add 0.4e-5. Among the new members, vedant26s' fixed-order `gpt2_llr` gets the largest weight.
+- **New sources** (`pool_add.py`; 630 candidates): 134 kept (30 of them amanatar's, then dropped), 445 duplicates, 45 on
+  other folds (2 found only by measurement), 5 stacks or blends, 1 with an AUC out of range.
+- **Public LB is now about CV + 0.0011** for wide stacks, not + 0.0014. A smaller gap suggests inflated CV.
+
 ## Fixed-order generative transformer (our own)
 
 `gen_fixed.py`, 2026-12-05/06, on Kaggle GPU (private kernels `ashtonpeng/s6e12-gen-fixed-*`; 70 s per epoch, 61 min

@@ -215,6 +215,30 @@ stack. Not tested yet: fatihcihantaskin's any-order generative transformer (note
 Notebooks checked: evgendvorkin's "5M OOF 0.837117" is a 5-model blend (best single 0.83680), no predictions
 published. Top public LB on 2026-12-07: 0.83897 (blends of public submissions).
 
+## amanatar's OOF bank (`amanatar__s6e12-5fold-canonical-oof-bank`)
+
+Tested 2026-12-24. **Its CV gain does not carry over to the leaderboard; leave it out** (`--drop amanatar`).
+
+| stack | members | nested AUC | public LB | LB - CV |
+|---|---|---|---|---|
+| `stack_wide` | 341 | 0.83770 | 0.83886 | +0.00116 |
+| `stack_wide_v2` | 445 | 0.83776 | **0.83889** | +0.00113 |
+| `stack_wide_v2_with_amanatar` | 475 | **0.83792** | 0.83881 | +0.00089 |
+
+- On CV it passed our rule easily (+0.00021 over the 341, 5/5 folds on all 3 stacker splits), with most of that from
+  amanatar's 30 weak, similar members, which got large weights that cancel each other.
+- If the gain were real, the file should have scored about 0.8391. It scored below both other wide stacks.
+- The cause is unknown: the folds are declared as ours, and our leak check on the test predictions was inconclusive.
+  One public score is strong evidence, not proof.
+- **Lesson:** a CV gain carried by many weak look-alike members with cancelling weights is a warning sign, even at
+  5/5 folds. Check any such source on its own before trusting it.
+
+## Inferring hidden labels from public scores
+
+*Ruled out, not tested by us* (discussion threads read 2026-12-24). The 0.84+ public scores (top 0.84610) come from
+inferring the public rows' labels from hundreds of submission scores. vedant26s replayed the method on training data:
+public +0.0040 but private -0.0026, in 10 of 10 splits. It should hurt the final (private) ranking.
+
 ## Blending
 
 - **Plain rank average of all members:** 0.83695, no better than the best single member; it gives weak baselines the

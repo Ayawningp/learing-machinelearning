@@ -1,6 +1,6 @@
 # Plan
 
-*Last updated 2026-12-07.*
+*Last updated 2026-12-24.*
 
 ## Where we are
 
@@ -15,12 +15,26 @@
 | 19 members (+ `glm_pairs`; refit, `submissions/stack_refit.csv`) | **0.83738** (nested CV), **0.83867 public LB** |
 | **Current stack:** 8 members chosen by nested selection from our 19 + 120 public members (`submissions/stack_sel8.csv`) | **0.83753** (nested, selection included), **0.83880 public LB** |
 | **Same + `glm_boost_xgb` refit, rank-averaged** (`submissions/stack_sel8_refit.csv`) | test-only change (rank corr 0.99999), **0.83882 public LB** |
+| Wide stack: all 341 pool members, `C` chosen inside the folds (`submissions/stack_wide.csv`) | 0.83770 (nested), **0.83886 public LB** |
+| **Current best:** same + 104 newer public members, 445 in all (`submissions/stack_wide_v2.csv`) | **0.83776** (nested), **0.83889 public LB** |
 | Reference: megayak's public stack, same folds | 0.83716 (public LB 0.83866) |
+
+**Final submissions** (deadline 2026-12-31 23:59 UTC; select by hand on Kaggle, *not done yet*): `stack_wide_v2.csv` and
+`stack_sel8_refit.csv`. They are built differently, so the second is a hedge.
+
+**Rebuild the current best:** `pool_add.py --write` (needs `pyarrow`; writes `data/public_pool_v2.npz`), then
+`stack_wide.py --pool public_pool_v2.npz --drop amanatar` (about 3 min on the GPU). Why amanatar is left out:
+CLOSED_IDEAS.md. The venv has CUDA PyTorch since 2026-12-24 (RTX 5060 Laptop, 8 GB).
+
+**Next (2026-12-24):** our own fixed-order transformer, one network trained on four column orders, on the local GPU.
+Expect little: our single-order versions added nothing to the 8-member stack.
+
+*The rest of this section is the state on 2026-12-07.*
 
 **CV tracks the leaderboard.** The public score is +0.00139 above nested CV; megayak's gap is +0.00150. So the
 remaining 0.00015 public-LB gap to megayak matches the 0.00004 CV gap plus noise, and CV can be trusted for decisions.
 
-Every submission file lives in `submissions/<name>.csv`. **The current stack is built by scripts, not `Stack.ipynb`:**
+Every submission file lives in `submissions/<name>.csv`. **The 8-member stack is built by scripts, not `Stack.ipynb`:**
 `public_pool.py` (our 19 members + public OOF banks; `public_convert.py` first turns csv/parquet/folder banks into its
 layout), `stack_select.py` (nested forward selection), `stack_submit.py 8` (`stack_sel8.csv` and
 `stack_sel8_refit.csv`, the one to submit), `stack_try.py NEW...` (test new members against the 8). `Stack.ipynb`
@@ -28,7 +42,7 @@ still builds the 19-member stack of our own members.
 - The 8 were selected from a 139-member pool (2026-12-05). The pool now holds 341 members from 21 sources
   (2026-12-07); nothing added since beats the 8 (screened one by one), so the selection wasn't rerun (it would take
   about 12 h at this size).
-- **Status 2026-12-07: the stack looks saturated.** Since the 8 were chosen, more than 270 public members and seven of
+- **Status 2026-12-07 (superseded: the wide stack does gain, see DISCOVERIES.md): the stack looks saturated.** Since the 8 were chosen, more than 270 public members and seven of
   our own attempts added at most +0.00001. Top public LB is 0.83897 (blends of public submissions); ours 0.83882.
 The 14-member stack gained only +0.00003 on the public board against +0.0002 in CV; that is public-subset
 noise, not a leak (see the leaderboard log). Keep trusting CV: the private board is the other ~80% of test.
@@ -143,3 +157,6 @@ banks"). Rerun the full nested selection (`stack_select.py`, 4 h 40 min) only if
 | 2026-12-04 | `submissions/stack_refit.csv` (19 members, + `glm_pairs`; refit) | 0.83738 | **0.83867** | +0.00005 over the 18-member refit stack (inside public noise); passes megayak's 0.83866 |
 | 2026-12-05 | `submissions/stack_sel8.csv` (8 members by nested selection from ours + public OOF banks, `C=0.1`) | 0.83753 | **0.83880** | +0.00013 over the 19-member refit stack; LB - CV = +0.00127 |
 | 2026-12-05 | `submissions/stack_sel8_refit.csv` (same + `glm_boost_xgb` refit, rank-averaged) | 0.83753 | **0.83882** | +0.00002, inside public noise (rank corr 0.99999 with `stack_sel8.csv`) |
+| 2026-12-24 | `submissions/stack_wide.csv` (341 members, nested `C`) | 0.83770 | **0.83886** | LB - CV = +0.00116 |
+| 2026-12-24 | `submissions/stack_wide_v2.csv` (445 members, without amanatar) | 0.83776 | **0.83889** | LB - CV = +0.00113; +0.00003 over `stack_wide` is inside public noise, CV is the reason to prefer it |
+| 2026-12-24 | `submissions/stack_wide_v2_with_amanatar.csv` (475 members) | 0.83792 | 0.83881 | LB - CV = +0.00089. Submitted as a test: a real CV gain should have scored about 0.8391. Do not use |
