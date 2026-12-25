@@ -252,6 +252,51 @@ fixed column orders, with every column's score kept. **Strong alone, adds nothin
 - Reopen if: we need a strong stack without public predictions. More seeds or a larger network of this type are not
   worth the GPU time for the wide stack.
 
+**On the 8-member stack** (same rule) it also fails: +0.9 to +1.1e-5 for the mean, +1.4 to +1.8e-5 for `_field`.
+vedant26s' `gpt2_llr` adds +10e-5 to the same 8, 5/5 folds on all splits (now `stack_sel9_refit.csv`).
+
+## SmolLM2-135M as a second language model (`gen_smol.py`)
+
+Tested 2026-12-25 on **fold 0 only**. Pretrained SmolLM2-135M, row written as text (label first, strongest columns first),
+3 epochs, 2.5 h per fold on the local GPU (batch 48; 64 does not fit in 8 GB).
+
+| fold 0 | AUC | rank corr with the 445-stack |
+|---|---|---|
+| SmolLM2 | 0.83206 | 0.982 |
+| SmolLM2, columns weighted | 0.83418 | |
+| vedant26s GPT-2 | 0.83697 | |
+| `gen4_d192l4_e20_s0` | 0.83669 | |
+
+- **Change when added** (fold-0 rows, mean of 5 inner splits): -0.5e-5 to the 445, -0.1e-5 to the 8. With the same check
+  GPT-2 adds +3.5e-5 to the 445 without it, so a similar gain would have been seen.
+- Not overfitting: the loss on training rows set aside was still falling slightly. Whether the model or the recipe is to
+  blame is unknown (vedant26s used 5 epochs and first tuned on the original 5,000 rows).
+- Watch out: with the `kernels` package installed, `transformers` downloads and runs extra GPU code from the hub.
+  `gen_smol.py` turns that off and works offline.
+- Reopen if: a cheaper test shows the recipe was the problem, e.g. our own GPT-2 on fold 0.
+
+## New features on top of the stack (`feature_probe.py`)
+
+Tested 2026-12-24. Shallow trees started from `stack_wide_v2`'s out-of-fold logit, trained and scored inside each fold.
+
+| group | best gain (e-5 AUC) | folds up |
+|---|---|---|
+| raw columns | +0.3 | 2/5 |
+| decimal digits, whole parts, income tail | +1.4 | 3/5 |
+| value counts | -0.1 | 3/5 |
+| row-level and domain (rarity, ratios, income vs level, id) | -0.5 | 1/5 |
+| everything | -0.5 | 1/5 |
+| *control: planted signal worth 10* | *+5.5* | *5/5* |
+| *control: planted signal worth 3* | *+0.5 to +1.6* | *4/5* |
+
+- A missed feature worth 10e-5 or more is very unlikely; one worth about 3e-5 could still hide.
+- All 351 pairs as cell corrections: best +2.0e-5, picked as the best of 351. 202 pairs show a tiny log-loss gain against
+  106 with permuted residuals, so there may be faint signal, too thin to use.
+- **Method lesson:** training the probe on the other 4 folds' stack predictions is biased against real features (raw
+  columns -19e-5, shuffled ones -7e-5), because the models behind them saw the scored fold's labels.
+- **Weighting GPT-2's columns** (vedant26s' per-column scores; training rows only): +0.2e-5 alone, about +0.5e-5 in the
+  stack. Not worth it. Removing `gpt2_llr` from the 445 costs 4.5e-5, 0/5 folds up on all splits.
+
 ## Inferring hidden labels from public scores
 
 *Ruled out, not tested by us* (discussion threads read 2026-12-24). The 0.84+ public scores (top 0.84610) come from
