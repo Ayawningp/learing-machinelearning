@@ -34,22 +34,8 @@ To test any new member of ours: `pool_ours.py v3 NAME...`, then `stack_wide.py -
 **Done 2026-12-25:** SmolLM2-135M fine-tuned on fold 0 only (weak, no stack gain) and a search for signal the stack
 misses (`feature_probe.py`: nothing usable). Both in CLOSED_IDEAS.md.
 
-### Next experiment: a custom transformer (*planned, not started*)
-
-Just a test; `stack_wide_v2.csv` and `stack_sel9_refit.csv` stay the final picks unless it passes. Transformers trained
-from scratch agree with each other at rank corr 0.997-0.998, so this one has to differ in *how it learns*, not in size,
-seed or column order.
-
-- **Numeric-aware inputs:** each number gets its exact-value token plus a smooth encoding of its size, so neighbouring
-  values share what they learn. The current models treat 7.6 and 7.7 as unrelated.
-- **Two losses in one network:** write the row given the label (as in `gen_multi.py`) and also predict Yes/No directly.
-  The first learns from every value; the second targets the score we need. The Yes/No part must never see the label.
-- **Start from** `gen_multi.py` (192 wide, 4 layers, 20 epochs, fixed schedule, last epoch kept), about 15 min per fold.
-- **Ablation on fold 0:** plain / + numeric inputs / + Yes/No loss / both, so we know which part matters.
-- **Go on to all 5 folds only if** the best variant adds at least 3e-5 to the 445-member stack on fold 0. Four variants
-  are tried, so the full 5-fold run is the real test: +3e-5 and 4/5 folds up on all three splits (`pool_ours.py`,
-  `stack_wide.py`).
-- **Expect** a small chance of passing: `gen_multi.py` was our best single model and still added nothing.
+**Done 2026-12-25:** a custom transformer (`gen_custom.py`: numeric-aware inputs, a direct Yes/No loss, and both), fold 0
+only. The Yes/No loss helps the model alone; no variant helps the stack (CLOSED_IDEAS.md). **No model experiment is open.**
 
 *The rest of this section is the state on 2026-12-07.*
 

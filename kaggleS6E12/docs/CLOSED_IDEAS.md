@@ -275,6 +275,25 @@ Tested 2026-12-25 on **fold 0 only**. Pretrained SmolLM2-135M, row written as te
   `gen_smol.py` turns that off and works offline.
 - Reopen if: a cheaper test shows the recipe was the problem, e.g. our own GPT-2 on fold 0.
 
+## Custom transformer (`gen_custom.py`)
+
+Tested 2026-12-25 on **fold 0**, one seed. `gen_multi.py` plus (num) a smooth encoding of each number's size, (cls) a second
+loss predicting Yes/No directly from the whole row (weight 0.2), or both. About 65 min for the three.
+
+| variant | row-writing AUC | direct Yes/No AUC | average of the two | change to the 445-stack (e-5) |
+|---|---|---|---|---|
+| plain (`gen4_d192l4_e20_s0`) | 0.83669 | | | -0.8 |
+| num | 0.83665 | | | -1.1 |
+| cls | 0.83686 | 0.83556 | 0.83699 | -1.3 (row score alone -0.4) |
+| both | 0.83672 | 0.83593 | **0.83702** | -1.4 (Yes/No alone -0.5) |
+
+- **Gate failed:** needed +3e-5; all 12 ways of adding them are negative (-0.4 to -1.4e-5), and none adds to the 9-member
+  stack either (best +0.0e-5). GPT-2 scores +3.5e-5 in the same check. Folds 1-4 were not trained.
+- **The Yes/No loss is worth keeping for a stand-alone model:** +0.0003 over plain on fold 0 (one run). The two scores
+  differ (rank corr 0.990 with plain) but the stack already has what the second one adds.
+- **Knowing number sizes doesn't help:** each value has its own attrition rate here and 560k rows are enough to learn it.
+- Reopen if: we need a strong single model or a stack without public predictions.
+
 ## New features on top of the stack (`feature_probe.py`)
 
 Tested 2026-12-24. Shallow trees started from `stack_wide_v2`'s out-of-fold logit, trained and scored inside each fold.

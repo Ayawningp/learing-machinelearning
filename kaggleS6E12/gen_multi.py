@@ -35,7 +35,7 @@ for k, v in dict(d=192, layers=4, heads=6, epochs=20, bs=1024, seed=0).items():
     ap.add_argument(f'--{k}', type=int, default=v)
 ap.add_argument('--lr', type=float, default=2e-3)
 ap.add_argument('--folds', default='0,1,2,3,4')
-args = ap.parse_args()
+args = ap.parse_args(None if __name__ == '__main__' else [])     # gen_custom.py imports this file
 D, BS = args.d, args.bs
 NAME = f"gen4_d{D}l{args.layers}_e{args.epochs}_s{args.seed}"
 OUT = DATA / 'gen_multi'
@@ -233,8 +233,9 @@ def members():
     save(NAME + '_field', oof, test)
 
 
-if args.mode == 'check':
-    check()
-else:
-    log(f"{NAME}: {len(F)} columns, {NS} tokens, vocabulary {V}, orders {list(ORDERS)}")
-    train(); members()
+if __name__ == '__main__':
+    if args.mode == 'check':
+        check()
+    else:
+        log(f"{NAME}: {len(F)} columns, {NS} tokens, vocabulary {V}, orders {list(ORDERS)}")
+        train(); members()
