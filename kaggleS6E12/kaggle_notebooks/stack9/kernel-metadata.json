@@ -1,0 +1,25 @@
+{
+  "id": "ashtonpeng/s6e12-9-model-stack",
+  "title": "S6E12 | 9-Model Stack",
+  "code_file": "s6e12-9-model-stack.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "false",
+  "enable_gpu": "false",
+  "enable_internet": "false",
+  "dataset_sources": [
+    "vedant26s/s6e12-gpt2-fixed-order-oof",
+    "dimitriostsiakoulias/s6e12-attrition-oof-test-predictions",
+    "goodpjw2008/s6e12-attrition-series-artifacts",
+    "qiuqiuh/s6e12-gentf-surprise-oof-audit-bank",
+    "monya1/s6e12-diverse-members-oof-bank",
+    "superduperspacezebra/s6e12-hier-pvte-bpe-pmi-tabm-oof"
+  ],
+  "competition_sources": [
+    "playground-series-s6e12"
+  ],
+  "kernel_sources": [
+    "ashtonpeng/s6e12-glm-boosted-shallow-trees"
+  ],
+  "model_sources": []
+}
