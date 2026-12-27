@@ -372,8 +372,52 @@ dimitriostsiakoulias' fixed-order members (`m018`/`m019`/`m021`) in every fold.
 - **Neither the fixed order nor the size is what makes the r1b members useful.** The D=256 / 6-layer model (their
   size; 2 h on the GPU, about 122 s per epoch) is *weaker* alone (0.83496; its loss was still falling at epoch 10, so
   likely undertrained) and adds nothing either. What's left is their tokenization (39-40 bijective tokens, income
-  split into 3 digits) and training details we can't see. Not pursued: three of our runs couldn't match or replace
-  three public members that are already in the stack.
+  split into 3 digits) and training details we can't see. The tokenization was
+  tested on 2026-12-27 and isn't it either (`gen_r1b.py`, CLOSED_IDEAS.md).
+
+## GPT-2 reading a row as text (our own)
+
+`gen_gpt2.py`, 2026-12-26/27: a local reproduction of vedant26s' GPT-2, the public member with the largest gain. Each column name
+is one new token, values keep GPT-2's tokens, 60 epochs on the 5,000 original rows, then 5 epochs on ours in one fixed column
+order with the label first. Score = log P(row | Yes) - log P(row | No).
+
+**What makes it work** (fold 0, one run each, one thing changed at a time):
+
+| variant | AUC | cost against ours |
+|---|---|---|
+| our reproduction | 0.837076 | |
+| public model | 0.836973 | |
+| random starting weights instead of GPT-2's | 0.836714 | 0.00036 ± 0.00032 (borderline) |
+| label last (predict Yes/No after reading the row) | 0.836157 | **0.00092 ± 0.00038** (clear) |
+
+- **Mostly the recipe, not GPT-2.** Putting the label first, so that every column has to be predicted from it, matters most.
+  Pretraining seems to add a little. Column-name tokens and the first stage on the original data were not tested separately.
+- Weighting the columns' scores separately doesn't help here, unlike in `gen_multi.py`.
+- Run only the output layer in 32 bits: the scores stay close to exact (sd 0.0012) and it is 1.7x faster than all 32-bit.
+
+**All five folds:**
+
+| model | OOF AUC |
+|---|---|
+| ours, the author's column order (`gpt2_local`) | 0.837045 |
+| ours, a second column order (`gpt2_order2`) | 0.836933 |
+| public | 0.837029 |
+| our two averaged | 0.837315 |
+| all three averaged | **0.837374** |
+
+**Stacks** (usual rule: +3e-5 and 4/5 folds up on each of three splits):
+
+| added | gain on the 3 splits (e-5) | folds up | verdict |
+|---|---|---|---|
+| first order to the 445 | +2.5 / +2.7 / +2.6 | 4 / 5 / 5 | fail, narrowly |
+| **both orders to the 445** | +4.0 / +4.1 / +4.2 | 5 / 5 / 5 | **pass**: 0.837764 → 0.837804 |
+| same, near-copies removed | +3.8 / +3.8 / +3.5 | 5 / 5 / 5 | pass |
+| **both orders to the 9** | +4.1 / +4.2 / +4.5 | 4 / 5 / 5 | **pass**: 0.837711 → 0.837752 |
+
+- **A different column order is what adds something:** it ranks rows less like the public model (corr 0.995) than a rerun of
+  the same order does (0.9975). The three GPT-2s get the three largest weights in the 447-member stack.
+- **The gain is tiny:** the new files rank the test rows almost like the old ones (rank corr 0.9999). Public LB +0.00004 (wide)
+  and +0.00002 (small), as CV suggested, but inside public noise.
 
 ## Practical notes
 

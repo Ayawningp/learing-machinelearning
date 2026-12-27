@@ -273,7 +273,28 @@ Tested 2026-12-25 on **fold 0 only**. Pretrained SmolLM2-135M, row written as te
   blame is unknown (vedant26s used 5 epochs and first tuned on the original 5,000 rows).
 - Watch out: with the `kernels` package installed, `transformers` downloads and runs extra GPU code from the hub.
   `gen_smol.py` turns that off and works offline.
-- Reopen if: a cheaper test shows the recipe was the problem, e.g. our own GPT-2 on fold 0.
+- **Update 2026-12-27: this points to our recipe as the problem.** GPT-2 with *random* starting weights and vedant26s' recipe reaches
+  0.83671 on the same fold, far above pretrained SmolLM2 with ours (DISCOVERIES.md, "GPT-2 reading a row as text").
+- Reopen if: a third language model is wanted. SmolLM2 with that recipe (`gen_gpt2.py`) is untested.
+
+## dimitriostsiakoulias' tokenization (`gen_r1b.py`)
+
+Tested 2026-12-27 on **fold 0**, one seed. `gen_multi.py`'s network with one fixed order (csv reversed) and tokens rebuilt from his
+member descriptions: 39-40 tokens that give back the exact value, decimal before whole number, income in chunks. His exact
+income split isn't published, so two readings of it were tried. AUC with averaged weights:
+
+| scheme | tokens | fold-0 AUC |
+|---|---|---|
+| `lead` (our old tokens, for comparison) | 39 | 0.835979 |
+| `dec` (decimal first) | 39 | 0.835749 |
+| `dec1000` (income: thousands, then three digits) | 39 | 0.835926 |
+| `dec40` (income in three tokens) | 40 | 0.835775 |
+| `hybrid` (`dec40` + a Yes/No loss in the last 2 epochs) | 40 | **0.836099** |
+| all five averaged | | 0.836928 |
+
+- **Gate failed:** every version lowers both stacks (-0.4 to -1.3e-5 on the 445). Folds 1-4 were not trained.
+- **The tokenization makes no visible difference:** the schemes are within 0.0004 of each other, and our old one is second best.
+- Reopen if: the author publishes the code.
 
 ## Custom transformer (`gen_custom.py`)
 

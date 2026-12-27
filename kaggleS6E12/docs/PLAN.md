@@ -1,6 +1,6 @@
 # Plan
 
-*Last updated 2026-12-25.*
+*Last updated 2026-12-27.*
 
 ## Where we are
 
@@ -16,30 +16,40 @@
 | **Current stack:** 8 members chosen by nested selection from our 19 + 120 public members (`submissions/stack_sel8.csv`) | **0.83753** (nested, selection included), **0.83880 public LB** |
 | **Same + `glm_boost_xgb` refit, rank-averaged** (`submissions/stack_sel8_refit.csv`) | test-only change (rank corr 0.99999), **0.83882 public LB** |
 | Wide stack: all 341 pool members, `C` chosen inside the folds (`submissions/stack_wide.csv`) | 0.83770 (nested), **0.83886 public LB** |
-| **Best CV:** same + 104 newer public members, 445 in all (`submissions/stack_wide_v2.csv`) | **0.83776** (nested), **0.83889 public LB** |
-| **Best public score:** the 8 members + vedant26s' GPT-2 (`submissions/stack_sel9_refit.csv`) | 0.83771 (about 0.83763 once the selection of the 8 is counted), **0.83893 public LB** |
+| Same + 104 newer public members, 445 in all (`submissions/stack_wide_v2.csv`) | **0.83776** (nested), **0.83889 public LB** |
+| The 8 members + vedant26s' GPT-2 (`submissions/stack_sel9_refit.csv`) | 0.83771 (about 0.83763 once the selection of the 8 is counted), **0.83893 public LB** |
+| **Best CV:** the 445 + our two GPT-2s (`submissions/stack_wide_v5.csv`) | **0.83780** (nested), **0.83893 public LB** |
+| **Best public score:** the 8 members + three GPT-2s (`submissions/stack_sel11_refit.csv`) | 0.83775 (slightly high: the 8 were chosen on all rows), **0.83895 public LB** |
 | Reference: megayak's public stack, same folds | 0.83716 (public LB 0.83866) |
 
-**Final submissions** (deadline 2026-12-31 23:59 UTC; select by hand on Kaggle, *not done yet*): `stack_wide_v2.csv` (best
-CV) and `stack_sel9_refit.csv` (`stack_sel9.py`; built differently, so a mild hedge: test rank corr 0.9996).
+**Final submissions** (deadline 2026-12-31 23:59 UTC; select by hand on Kaggle, *not done yet*): `stack_wide_v5.csv` (best
+CV) and `stack_sel11_refit.csv` (best public score; built differently, so a mild hedge: test rank corr 0.9997).
+
+**Rebuild both:** `gen_gpt2.py repro order2 --fold 0 1 2 3 4 --test` (about 5 h per fold and order on a GPU), `gen_gpt2.py repro order2 --member`,
+`pool_ours.py v5 gpt2_local gpt2_order2`, then `stack_wide.py --pool public_pool_v5.npz` and `stack_sel11.py`. The last one
+first checks that it reproduces `stack_sel9_refit.csv`. Needs `data/public_pool_v2.npz` (next paragraph).
 
 **Rebuild `stack_wide_v2`:** `pool_add.py --write` (needs `pyarrow`; writes `data/public_pool_v2.npz`), then
 `stack_wide.py --pool public_pool_v2.npz --drop amanatar` (about 3 min on the GPU). Why amanatar is left out:
 CLOSED_IDEAS.md. The venv has CUDA PyTorch since 2026-12-24 (RTX 5060 Laptop, 8 GB).
 
 **Done 2026-12-24:** our own four-order transformer (`gen_multi.py`, 69 min on the local GPU). Our best single model
-(0.83713), but it adds nothing to the 445-member stack, so `stack_wide_v2.csv` stays the one to use. See CLOSED_IDEAS.md.
+(0.83713), but it adds nothing to the 445-member stack, so it is not used. See CLOSED_IDEAS.md.
 To test any new member of ours: `pool_ours.py v3 NAME...`, then `stack_wide.py --pool public_pool_v3.npz`.
 
 **Done 2026-12-25:** SmolLM2-135M fine-tuned on fold 0 only (weak, no stack gain) and a search for signal the stack
 misses (`feature_probe.py`: nothing usable). Both in CLOSED_IDEAS.md.
 
 **Done 2026-12-25:** a custom transformer (`gen_custom.py`: numeric-aware inputs, a direct Yes/No loss, and both), fold 0
-only. The Yes/No loss helps the model alone; no variant helps the stack (CLOSED_IDEAS.md). **No model experiment is open.**
+only. The Yes/No loss helps the model alone; no variant helps the stack (CLOSED_IDEAS.md).
 
-**Done 2026-12-25:** all 351 pair effects fitted together (`pair_probe.py`): +1.1e-5, fails (CLOSED_IDEAS.md). **The search is
-finished;** what is left is selecting the two final submissions. The 9-member stack is public as a Kaggle notebook
+**Done 2026-12-25:** all 351 pair effects fitted together (`pair_probe.py`): +1.1e-5, fails (CLOSED_IDEAS.md). The 9-member stack is public as a Kaggle notebook
 (`kaggle_notebooks/stack9/`, kaggle.com/code/ashtonpeng/s6e12-9-model-stack).
+
+**Done 2026-12-27:** our own GPT-2 (`gen_gpt2.py`), two column orders, all 5 folds each, split between the laptop and private
+Kaggle notebooks. Together they pass the rule on both stacks (+4e-5): the first members of our own to do so on the 445. Why
+the recipe works: DISCOVERIES.md, "GPT-2 reading a row as text". dimitriostsiakoulias' tokenization (`gen_r1b.py`) was tested on
+fold 0 and fails (CLOSED_IDEAS.md). **No experiment is open;** what is left is selecting the two final submissions.
 
 *The rest of this section is the state on 2026-12-07.*
 
@@ -143,7 +153,7 @@ stacks with an L2 logistic regression on logits, like ours, and his stacks beat 
    - ~~`pairs_boost_lgb` / `pairs_boost_xgb`~~ Tested 2026-12-05 (`Pairs_Boost.ipynb`): trees started from
      `glm_pairs`' logit. OOF 0.83664 / 0.83663, below `glm_boost_*` (0.83691 / 0.83695); rank corr 0.997 with
      `glm_boost_lgb`. Stack -0.00002 / -0.00001. Closed, see CLOSED_IDEAS.md.
-5. **GPT-2 target-first classifier:** the strongest single model in s6e9 and s6e10. Same idea as `gen_tf` (which
+5. ~~GPT-2 target-first classifier~~ Done 2026-12-27 (`gen_gpt2.py`), helps: see DISCOVERIES.md. The strongest single model in s6e9 and s6e10. Same idea as `gen_tf` (which
    already earns the biggest stack weight), but needs a GPU: Kaggle notebook only. The fixed-order transformer
    (above) comes first.
 6. **TabPFN fitted on the 5,000 original rows**, its prediction fed to XGBoost (s6e3, 0.91651). Unlikely now: in
@@ -173,3 +183,5 @@ banks"). Rerun the full nested selection (`stack_select.py`, 4 h 40 min) only if
 | 2026-12-24 | `submissions/stack_wide_v2.csv` (445 members, without amanatar) | 0.83776 | **0.83889** | LB - CV = +0.00113; +0.00003 over `stack_wide` is inside public noise, CV is the reason to prefer it |
 | 2026-12-24 | `submissions/stack_wide_v2_with_amanatar.csv` (475 members) | 0.83792 | 0.83881 | LB - CV = +0.00089. Submitted as a test: a real CV gain should have scored about 0.8391. Do not use |
 | 2026-12-25 | `submissions/stack_sel9_refit.csv` (the 8 + vedant26s' GPT-2, `C=0.1`, refit) | 0.83771 | **0.83893** | LB - CV = +0.00122. +0.00011 over `stack_sel8_refit`, matching the CV gain (+0.00010); its lead over `stack_wide_v2` is inside public noise |
+| 2026-12-27 | `submissions/stack_wide_v5.csv` (447 members: the 445 + our two GPT-2s) | **0.83780** | 0.83893 | LB - CV = +0.00113, the same gap as `stack_wide_v2`; +0.00004 on both CV and LB |
+| 2026-12-27 | `submissions/stack_sel11_refit.csv` (the 8 + three GPT-2s, `C=0.1`, refit) | 0.83775 | **0.83895** | LB - CV = +0.00120. +0.00002 over `stack_sel9_refit` (CV +0.00004); inside public noise |
