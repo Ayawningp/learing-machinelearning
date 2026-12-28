@@ -22,7 +22,7 @@
 | **Best public score:** the 8 members + three GPT-2s (`submissions/stack_sel11_refit.csv`) | 0.83775 (slightly high: the 8 were chosen on all rows), **0.83895 public LB** |
 | Reference: megayak's public stack, same folds | 0.83716 (public LB 0.83866) |
 
-**Final submissions** (deadline 2026-12-31 23:59 UTC; select by hand on Kaggle, *not done yet*): `stack_wide_v5.csv` (best
+**Final submissions** (deadline 2026-12-31 23:59 UTC; *selected on Kaggle 2026-12-27*): `stack_wide_v5.csv` (best
 CV) and `stack_sel11_refit.csv` (best public score; built differently, so a mild hedge: test rank corr 0.9997).
 
 **Rebuild both:** `gen_gpt2.py repro order2 --fold 0 1 2 3 4 --test` (about 5 h per fold and order on a GPU), `gen_gpt2.py repro order2 --member`,
@@ -49,7 +49,9 @@ only. The Yes/No loss helps the model alone; no variant helps the stack (CLOSED_
 **Done 2026-12-27:** our own GPT-2 (`gen_gpt2.py`), two column orders, all 5 folds each, split between the laptop and private
 Kaggle notebooks. Together they pass the rule on both stacks (+4e-5): the first members of our own to do so on the 445. Why
 the recipe works: DISCOVERIES.md, "GPT-2 reading a row as text". dimitriostsiakoulias' tokenization (`gen_r1b.py`) was tested on
-fold 0 and fails (CLOSED_IDEAS.md). **No experiment is open;** what is left is selecting the two final submissions.
+fold 0 and fails (CLOSED_IDEAS.md).
+**Done 2026-12-27:** both final submissions selected on Kaggle (by the user). SmolLM2 with the GPT-2 recipe (fold 0) and work mode x
+tenure both fail (CLOSED_IDEAS.md). **No experiment is open.**
 
 *The rest of this section is the state on 2026-12-07.*
 

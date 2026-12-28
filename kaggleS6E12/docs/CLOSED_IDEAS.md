@@ -42,9 +42,11 @@ used as joint target-encoded keys for the GLMs, but not for plain trees.
   encoding already gives each exact value its own smoothed rate, and shallow trees find two-threshold regions on
   their own. The post's "top performers with a low hike stay" (8.6% leave) is actually above the 5.6% rate for all
   rating-5 rows.
-- **Work mode x tenure band** (from the remote-onboarding research in the day-one reading post). *Not tested by us*:
-  the post's author checked it and found Remote has the lowest attrition in every tenure band, with the same gap at
-  every tenure, and `work_mode` here is the current mode, not the onboarding mode.
+- **Work mode x tenure** (`work_mode_probe.py`, 2026-12-27; idea from the remote-onboarding research in the day-one reading
+  post). Remote lowers the odds of leaving equally at every tenure: Remote/Onsite odds ratio 0.40 / 0.41 / 0.43 / 0.40 / 0.39
+  for 0-1 / 1-2 / 2-5 / 5-10 / 10+ years. Work mode x tenure bands, x years at company and x years since promotion (there is no
+  "years in current role" column) add -0.0 / +0.0 / +0.3e-5 to the 447-member stack at best (rule: +3e-5; likelihood-ratio
+  p = 0.68 / 0.32 / 0.60) and cost LightGBM 11 / 41 / 47e-5, where shuffled tenure costs 51e-5.
 
 ## Models and settings
 
@@ -273,9 +275,14 @@ Tested 2026-12-25 on **fold 0 only**. Pretrained SmolLM2-135M, row written as te
   blame is unknown (vedant26s used 5 epochs and first tuned on the original 5,000 rows).
 - Watch out: with the `kernels` package installed, `transformers` downloads and runs extra GPU code from the hub.
   `gen_smol.py` turns that off and works offline.
-- **Update 2026-12-27: this points to our recipe as the problem.** GPT-2 with *random* starting weights and vedant26s' recipe reaches
-  0.83671 on the same fold, far above pretrained SmolLM2 with ours (DISCOVERIES.md, "GPT-2 reading a row as text").
-- Reopen if: a third language model is wanted. SmolLM2 with that recipe (`gen_gpt2.py`) is untested.
+- **Update 2026-12-27: vedant26s' recipe helps SmolLM2 only a little** (`gen_gpt2.py smol`, fold 0, 4.6 h): 0.83206 → **0.83295**,
+  still 0.0041 behind GPT-2 (0.83708) with the same recipe. So our old recipe was not the main problem.
+  - **What goes wrong: it sees differences that aren't there** in `monthly_income`, `total_working_years`, `age` and
+    `years_at_company`. Its scores for those vary about twice as much as GPT-2's and deserve weights of only 0.1-0.4. Swapping in
+    GPT-2's income score alone gains 0.0014. Weighting the columns gives 0.83545. Likely causes, not separated: it writes
+    numbers digit by digit, and it has no dropout.
+  - **Gate failed:** +0.9e-5 on the 447 members, +1.6e-5 on the 11; weighted +1.8 / +1.2e-5 (needs +3e-5). Folds 1-4 not trained.
+- Reopen if: there are about 20 GPU hours to spare. The weighted version was positive on every stack we tried, but small.
 
 ## dimitriostsiakoulias' tokenization (`gen_r1b.py`)
 

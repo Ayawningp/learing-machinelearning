@@ -12,6 +12,8 @@ Variants:
   random       repro with GPT-2's pretrained weights replaced by random ones: what does pretraining add?
   no_original  repro without stage 1
   order2       repro with another fixed column order (and other batches and dropout), to average with it
+  smol         repro with SmolLM2-135M instead of GPT-2 (run it alone: it has its own tokens). Same recipe, except: it writes
+               numbers digit by digit, so the space before a number is left out; it has no dropout; 16 bits means bfloat16
 
 Usage: python gen_gpt2.py check                        correctness checks and speed, writes nothing
        python gen_gpt2.py repro label_last random      train on fold 0 (--fold K ... for others), resuming from checkpoints
@@ -37,10 +39,13 @@ from sklearn.metrics import roc_auc_score
 from common import DATA, TARGET, save_predictions
 
 sys.path.append(str(DATA / 'smol' / 'lib'))
-from transformers import AutoTokenizer, GPT2Config, GPT2LMHeadModel
+from transformers import AutoModelForCausalLM, AutoTokenizer, GPT2Config, GPT2LMHeadModel
 
 HOME, DEV, T0 = DATA / 'gpt2', 'cuda', time.time()
-VARIANTS = ('repro', 'label_last', 'random', 'no_original', 'order2')
+VARIANTS = ('repro', 'label_last', 'random', 'no_original', 'order2', 'smol')
+SMOL = 'smol' in sys.argv
+MODEL = DATA / 'smol' / 'model' if SMOL else HOME / 'model'
+AMP, MICRO = (torch.bfloat16, 32) if SMOL else (torch.float16, 64)        # MICRO: rows at a time on the GPU; batches stay 64
 torch.cuda.set_per_process_memory_fraction(0.9)          # fail instead of spilling into slow system memory
 
 
@@ -54,20 +59,21 @@ y, n = (tr[TARGET] == 'Yes').to_numpy().astype(int), len(tr)
 folds = tr[['id']].astype(int).merge(pd.read_csv(DATA / 'folds.csv'), on='id', how='left', validate='1:1').fold.to_numpy()
 FEATS = [c for c in tr.columns if c not in ('id', TARGET)]
 COLS = [TARGET] + FEATS                                                # slot 0 is the label
-tok = AutoTokenizer.from_pretrained(HOME / 'model')
+tok = AutoTokenizer.from_pretrained(MODEL)
 encode = lambda s: tok(s, add_special_tokens=False).input_ids
+spaced = lambda v: v if SMOL and v[0].isdigit() else f' {v}'
 NAME = 100_000                                                         # NAME + j stands for the name of column j
 
 pieces, extra, code_tr, code_te, code_og = [], [], *(np.zeros((len(q), 28), np.int64) for q in (tr, te, og))
 for j, c in enumerate(COLS):
     values = sorted(set(tr[c]) | set(og[c])); where = {v: len(pieces) + i for i, v in enumerate(values)}
-    pieces += [[NAME + j] + encode(f' {v}') for v in values]
+    pieces += [[NAME + j] + encode(spaced(v)) for v in values]
     code_tr[:, j], code_og[:, j] = tr[c].map(where), og[c].map(where)
     if j == 0:
         LABEL = where
     else:                                                              # values that only the test rows have: kept out of the vocabulary
         for v in sorted(set(te[c]) - set(values)):
-            where[v] = -1 - len(extra); extra.append([NAME + j] + encode(f' {v}'))
+            where[v] = -1 - len(extra); extra.append([NAME + j] + encode(spaced(v)))
         code_te[:, j] = te[c].map(where)
 code_te = np.where(code_te < 0, len(pieces) - 1 - code_te, code_te)
 numbers = {t for x in range(1000) for s in (str(x), f' {x}') if len(encode(s)) == 1 for t in encode(s)}
@@ -100,6 +106,14 @@ def to_tokens(codes, slots):
 def new_model(pretrained=True):
     torch.manual_seed(1000)
     opts = dict(attn_implementation='sdpa')
+    if SMOL:
+        net = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float32, use_kernels=False, **opts)
+        E = net.model.embed_tokens.weight.data
+        e = torch.stack([E[t] if t < NAME else E[torch.tensor(encode(f', {COLS[t - NAME]} is'))].mean(0) for t in vocab]).clone()
+        net.config.vocab_size, net.config.use_cache = len(vocab), False
+        net.model.embed_tokens = torch.nn.Embedding(len(vocab), E.shape[1]); net.model.embed_tokens.weight.data.copy_(e)
+        net.lm_head = torch.nn.Linear(E.shape[1], len(vocab), bias=False); net.lm_head.weight = net.model.embed_tokens.weight
+        return net.to(DEV)
     if pretrained:
         net = GPT2LMHeadModel.from_pretrained(HOME / 'model', dtype=torch.float32, use_kernels=False, **opts)
     else:
@@ -117,8 +131,8 @@ def new_model(pretrained=True):
 
 
 def log_probs(net, ids, half=True):
-    with torch.autocast('cuda', dtype=torch.float16, enabled=bool(half)):
-        out = net.transformer(input_ids=ids).last_hidden_state[:, :-1]
+    with torch.autocast('cuda', dtype=AMP, enabled=bool(half)):
+        out = (net.model if SMOL else net.transformer)(input_ids=ids).last_hidden_state[:, :-1]
         out = net.lm_head(out) if half != 'body' else out
     out = net.lm_head(out.float()) if half == 'body' else out          # the rounding that matters is in the large raw outputs
     return -Fn.cross_entropy(out.float().reshape(-1, out.shape[-1]), ids[:, 1:].reshape(-1), reduction='none').view(len(ids), -1)
@@ -138,10 +152,12 @@ def fit(net, codes, rows, batch, lr, epochs, mode, ck=None, max_steps=None, warm
             q['lr'] = lr * min((s + 1) / warmup, max(0.0, (total - s) / max(1, total - warmup)))
         r = perms[s // per][s % per * batch:(s % per + 1) * batch]
         o = order_of(len(r), mode); ids, _, ok = to_tokens(codes[r].gather(1, o), o); m = ok[:, 1:]
-        loss = -(log_probs(net, ids) * m).sum() / m.sum()
-        opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.unscale_(opt)
+        opt.zero_grad(set_to_none=True); loss = 0.0; N = m.sum()
+        for u, v in zip(ids.split(MICRO), m.split(MICRO)):
+            part = -(log_probs(net, u) * v).sum() / N; scaler.scale(part).backward(); loss = loss + part.detach()
+        scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0); scaler.step(opt); scaler.update()
-        s += 1; tot = tot + loss.detach()
+        s += 1; tot = tot + loss
         if s % every == 0 or s == total:
             k = (s - first) % every or every; v = float(tot) / min(k, s - first); assert np.isfinite(v), "loss is not finite"
             log(f"  step {s}/{total}: loss {v:.4f}, {batch * min(k, s - first) / (time.time() - t):.0f} rows/s"); tot, t = 0.0, time.time()
@@ -177,10 +193,10 @@ def check():
         want = [v for s in o[0].tolist() for v in (COLS[s], tr[COLS[s]][i])]; got, cur = [], []
         for t in [vocab[t] for t in a[0][k[0]].tolist()][:-1]:
             if t >= NAME:
-                got += ([tok.decode(cur)[1:]] if cur else []) + [COLS[t - NAME]]; cur = []
+                got += ([tok.decode(cur).strip()] if cur else []) + [COLS[t - NAME]]; cur = []
             else:
                 cur.append(t)
-        assert got + [tok.decode(cur)[1:]] == want
+        assert got + [tok.decode(cur).strip()] == want
     a, b = (torch.tensor(np.flatnonzero(m), device=DEV) for m in (folds != 0, folds == 0))
     for mode in ('first', 'last'):
         net = new_model(); t = time.time(); fit(net, TR, a, 64, 7e-5, 5, mode, max_steps=150); torch.cuda.synchronize()
@@ -207,7 +223,7 @@ def train(variants, k, test=False):
         number = 2 if v == 'order2' else 1; FIXED = ORDERS[number]
         if path.exists() and (path_te.exists() or not test):
             log(f"{v} fold {k}: cached"); continue
-        s1 = HOME / f"stage1_{'random' if v == 'random' else 'pretrained'}.pt"
+        s1 = HOME / f"stage1_{v if v in ('random', 'smol') else 'pretrained'}.pt"
         net = new_model(v != 'random' and not s1.exists() or v == 'no_original')     # a saved stage 1 replaces every weight
         if path.exists():
             net.load_state_dict(torch.load(kept, map_location=DEV, weights_only=True)); log(f"{v} fold {k}: trained before")
@@ -220,11 +236,11 @@ def train(variants, k, test=False):
             log(f"{v} fold {k}: stage 2, competition data"); torch.manual_seed(1000 * number + k); ck = HOME / f'{v}_fold{k}.ck'
             fit(net, TR, a, 64, 7e-5, 5, mode, ck)
             torch.save({q: w.half() for q, w in net.state_dict().items()}, kept)
-            L = score(net, TR, b, mode); assert np.isfinite(L).all()
+            L = score(net, TR, b, mode, half=False if SMOL else 'body'); assert np.isfinite(L).all()
             save(path, idx=b.cpu().numpy(), llr=L)
             ck.unlink(missing_ok=True); log(f"{v} fold {k} DONE: AUC {roc_auc_score(y[b.cpu()], L.sum(1)):.6f}")
         if test:
-            L = score(net, TE, torch.arange(len(TE), device=DEV), mode); assert np.isfinite(L).all()
+            L = score(net, TE, torch.arange(len(TE), device=DEV), mode, half=False if SMOL else 'body'); assert np.isfinite(L).all()
             save(path_te, id=te['id'].astype(int).to_numpy(), llr=L); log(f"{v} fold {k}: test rows scored, mean {L.sum(1).mean():.4f}")
 
 
@@ -247,7 +263,8 @@ if __name__ == '__main__':
     ap.add_argument('--test', action='store_true', help='score the test rows too')
     ap.add_argument('--member', action='store_true', help='write the stack member from 5 finished folds')
     args = ap.parse_args()
-    if args.what == ['check']:
+    assert not SMOL or set(args.what) <= {'check', 'smol'}, "run smol alone"
+    if 'check' in args.what:
         check()
     elif args.member:
         for v in args.what:
