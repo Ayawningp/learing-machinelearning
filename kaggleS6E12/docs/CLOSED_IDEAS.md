@@ -64,6 +64,27 @@ used as joint target-encoded keys for the GLMs, but not for plain trees.
   "years in current role" column) add -0.0 / +0.0 / +0.3e-5 to the 447-member stack at best (rule: +3e-5; likelihood-ratio
   p = 0.68 / 0.32 / 0.60) and cost LightGBM 11 / 41 / 47e-5, where shuffled tenure costs 51e-5.
 
+## Smoothing of the target encodings (`smoothing_test.py`)
+
+Tested 2026-12-27/28, 5 folds, 3 seeds for the trees. Every encoding used one fixed weight, 20. Weights tuned on each fold's
+training rows only. **Clearly better for the logistic regression, no gain for the boosted trees or the stacks.**
+
+| change against weight 20 (e-5, folds up) | `glm_te` (0.83547) | `glm_boost_xgb` (0.83693) |
+|---|---|---|
+| one tuned weight (10) | +4.3, 5/5 | -1.3, 2/5 |
+| one per family | +10.0, 5/5 | -2.1, 1/5 |
+| one per feature | +15.7, 5/5 | -2.1, 1/5 |
+| empirical Bayes (beta-binomial), one per feature | **+16.8**, 5/5 | -3.1, 2/5 |
+| three encodings each: empirical Bayes, 10, 100 (udaken10's S6E9 idea) | +17.9, 5/5 | -10.5, 0/5 |
+| weight 100 / 500 / 2000 for everything | -24 / -76 / -143, 0/5 | |
+
+- **Best weights by key:** burnout, engagement and manager support about 1-5, salary hike 5-10, monthly income 100-150 (32 rows per
+  value). Stable across folds. One weight per family is a poor compromise: exact numbers need anything from 1 to 150.
+- **Why the trees don't gain:** they also see the raw values and counts, so they probably already correct badly smoothed rates.
+- **Stacks:** swapping in the empirical-Bayes `glm_boost_xgb`, or adding the better `glm_te`, changes the 447 members by -0.0 to
+  -0.2e-5 and the 11 by -0.6 to +0.1e-5 (rule: +3e-5).
+- Use empirical Bayes (`tune` in the script) if a logistic regression on encodings is ever used on its own.
+
 ## Models and settings
 
 - **Default-size trees (31 leaves).** 0.83485 vs 0.83577 for 4 leaves; worse on all 5 folds. Shallow trees from

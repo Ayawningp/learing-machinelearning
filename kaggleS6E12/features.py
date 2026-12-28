@@ -135,10 +135,11 @@ def target_encode_fold(codes, ncat, y, tr_idx, va_idx, test_idx, smooth=20.0, in
     tr_idx:   the fold's training rows. Encoded with an *inner* K-fold split, so no row sees its own label.
     va_idx:   the fold's validation rows. Encoded from all of tr_idx.
     test_idx: test rows (positions in `codes`). Encoded from all of tr_idx.
-    Rates are smoothed toward the training rate with weight `smooth`; unseen values get the prior.
+    Rates are smoothed toward the training rate with weight `smooth` (one number, or one per key); unseen values get the prior.
     Returns float32 matrices (E_tr, E_va, E_test), one column per key.
     """
     ya = y[tr_idx].astype(np.float64)
+    smooth = np.broadcast_to(smooth, codes.shape[1])
     Ka, Kb, Kt = codes[tr_idx], codes[va_idx], codes[test_idx]
     Ea = np.zeros(Ka.shape, np.float32)
     Eb = np.zeros(Kb.shape, np.float32)
@@ -146,7 +147,7 @@ def target_encode_fold(codes, ncat, y, tr_idx, va_idx, test_idx, smooth=20.0, in
     inner_folds = list(StratifiedKFold(inner, shuffle=True, random_state=seed).split(np.zeros(len(tr_idx)), ya))
     for j in range(codes.shape[1]):
         for i, o in inner_folds:
-            Ea[o, j] = _rate(Ka[i, j], ya[i], ncat[j], ya[i].mean(), smooth)[Ka[o, j]]
-        r = _rate(Ka[:, j], ya, ncat[j], ya.mean(), smooth)
+            Ea[o, j] = _rate(Ka[i, j], ya[i], ncat[j], ya[i].mean(), smooth[j])[Ka[o, j]]
+        r = _rate(Ka[:, j], ya, ncat[j], ya.mean(), smooth[j])
         Eb[:, j], Et[:, j] = r[Kb[:, j]], r[Kt[:, j]]
     return Ea, Eb, Et

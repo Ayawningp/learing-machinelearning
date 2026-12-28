@@ -51,7 +51,7 @@ Kaggle notebooks. Together they pass the rule on both stacks (+4e-5): the first 
 the recipe works: DISCOVERIES.md, "GPT-2 reading a row as text". dimitriostsiakoulias' tokenization (`gen_r1b.py`) was tested on
 fold 0 and fails (CLOSED_IDEAS.md).
 **Done 2026-12-27:** both final submissions selected on Kaggle (by the user). SmolLM2 with the GPT-2 recipe (fold 0) and work mode x
-tenure both fail (CLOSED_IDEAS.md). **No experiment is open.**
+tenure both fail; so do dropping weak inputs of `glm_boost_xgb` and tuning the smoothing of the encodings (CLOSED_IDEAS.md). **No experiment is open.**
 
 *The rest of this section is the state on 2026-12-07.*
 
