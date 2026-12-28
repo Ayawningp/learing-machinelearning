@@ -228,7 +228,7 @@ Pool: 341 members after removing near-duplicates, 188 of them new. Screened on t
 coefficient, CV; `logs/new_sources2_vs_stack_sel8.csv`): **none adds anything** (best -0.08e-5, the cost of one fitted
 weight). The least correlated (abulrob's MLPs, zhurunda's ResNet-MLP, rank corr 0.977-0.980) are weak (0.831-0.833);
 the strongest new ones (glm-boost variants, georgymamarin's `gen_tf_d256_e20`, 0.8369) are 0.997 correlated with the
-stack. Not tested yet: fatihcihantaskin's any-order generative transformer (notebook output `aoarm_*.npy`).
+stack. fatihcihantaskin's any-order transformer: see its own section below.
 
 Notebooks checked: evgendvorkin's "5M OOF 0.837117" is a 5-model blend (best single 0.83680), no predictions
 published. Top public LB on 2026-12-07: 0.83897 (blends of public submissions).
@@ -250,6 +250,27 @@ Tested 2026-12-24. **Its CV gain does not carry over to the leaderboard; leave i
   One public score is strong evidence, not proof.
 - **Lesson:** a CV gain carried by many weak look-alike members with cancelling weights is a warning sign, even at
   5/5 folds. Check any such source on its own before trusting it.
+
+## fatihcihantaskin's any-order generative transformer
+
+Tested 2026-12-27; the notebook's output downloads properly now (`data/public/fatihcihantaskin__*`). One transformer (192 wide, 4
+layers, 16 epochs) trained on a new random column order per batch, scores averaged over 16 orders. Same folds as ours; the author
+picks the best epoch on 40k held-out rows, so its AUC is slightly flattering. **Weak alone, adds nothing.**
+
+| | OOF AUC |
+|---|---|
+| csv order only / best single order | 0.83149 / 0.83333 |
+| 16 orders averaged | 0.83456 |
+| GPT-2 with one fixed order (`gpt2_local`), for comparison | 0.83705 |
+
+| added | 447 members (e-5, splits 42 / 43 / 44) | 11 members |
+|---|---|---|
+| average of the 16 orders | -0.1 / -0.0 / -0.1 | +0.0 / -0.3 / -0.3 |
+| csv and reversed, as two members | +0.2 / +0.6 / +0.3 | +0.1 / +0.1 / -0.3 |
+
+- The rule needs +3e-5. Matches the author's own finding (+2e-5 on about 190 public members).
+- Averaging orders does help one model a lot (+0.003), but learning every order at once costs more than that: models trained on one
+  or a few fixed orders are stronger (`gen_multi.py` with four: 0.83683).
 
 ## Our own four-order transformer (`gen_multi.py`)
 
