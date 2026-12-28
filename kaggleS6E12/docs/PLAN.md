@@ -135,7 +135,8 @@ measured about +0.0004 on the public board) is the most promising next step.
 8. **Small clean-ups**
    - `glm_cnt`'s solver hits nearly collinear inputs, falls back to lbfgs and stops at its iteration cap. The score
      matches megayak's exactly, so it's harmless, but raising `max_iter` would silence the warning.
-   - Recheck dropping the 5 zero-importance features (see CLOSED_IDEAS.md) on the tuned / GLM-boosted models.
+   - ~~Recheck dropping the 5 zero-importance features on the GLM-boosted model~~ Done 2026-12-27 (`weak_ablation.py`): no gain
+     (CLOSED_IDEAS.md).
 
 ## Ideas from Chris Deotte's playground solutions
 

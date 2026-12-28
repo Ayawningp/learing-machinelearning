@@ -34,8 +34,24 @@ used as joint target-encoded keys for the GLMs, but not for plain trees.
   - the 5 zero-importance features (those 4 minus department, plus business travel days): +0.00004, 4/5
   - those 5 + department + stock options: +0.00003, 4/5
 
-  Safe but not a real gain (inside fold noise). Reopen if: rechecked on the tuned or GLM-boosted models (listed in
-  PLAN.md).
+  Safe but not a real gain (inside fold noise).
+- **Weak inputs of `glm_boost_xgb`** (`weak_ablation.py`, 2026-12-27; 5 folds x 3 seeds, 164 inputs). **Our weak inputs are not
+  noise; removing them gains nothing.** Change in mean fold AUC, e-5 (retraining with another seed moves it by about 1):
+
+  | change | inputs | e-5 | folds up |
+  |---|---|---|---|
+  | 20 columns of pure noise added (control) | 184 | **-10.9** | 0/5 |
+  | the 5 zero-importance columns removed, trees only | 149 | +0.9 | 4/5 |
+  | the same 5, from the logistic regression too | 149 | -3.1 | 0/5 |
+  | those + department + stock options, everywhere | 139 | -10.7 | 1/5 |
+  | weakest 25 / 50 / 75 / 90% by gain, trees only | 123 / 82 / 41 / 17 | -1.5 / -7.1 / -15.5 / -49.2 | 2 / 0 / 0 / 0 |
+  | a random half, trees only | 82 | -22.2 | 0/5 |
+  | all value counts / all digit inputs, trees only | 101 / 131 | -1.9 / -1.8 | 2/5, 1/5 |
+
+  - Useless inputs do hurt this model (the noise columns take 15% of the trees' gain), so test new features against that cost.
+  - In the 11-member stack, no version beats the saved member (-0.2 to -1.3e-5 on all three splits).
+  - XGBoost slows down with every tree when it starts from another model's score (`base_margin`); training in blocks of 100
+    trees is about 7x faster (`boost` in the script).
 - **Rule / extreme-value flags** (*not tested*; from a discussion post whose stack scored 0.835 OOF), e.g.
   engagement = 1.2 or work-life balance = 1.2 → 100% attrition, burnout > 8 and engagement < 3 → 89%. Checked on our
   train: the 100% values cover only 5 and 1 rows; the burnout/engagement rule covers 188 rows. Per-value target
