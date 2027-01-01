@@ -7,6 +7,7 @@ Working notes for Kaggle Playground Series S6E12 (predict employee attrition, sc
 | [PLAN.md](PLAN.md) | where things stand and what to do next, in priority order |
 | [DISCOVERIES.md](DISCOVERIES.md) | what we learned about the data and the models, with the numbers behind it |
 | [CLOSED_IDEAS.md](CLOSED_IDEAS.md) | ideas that were tested and didn't help (or were ruled out), so they don't get retried by accident |
+| [TAKEAWAYS.md](TAKEAWAYS.md) | what to try in the next competition: top solutions, a checklist of experiments, closed ideas worth another go |
 
 ## Ground rules for every experiment
 
